@@ -8,7 +8,7 @@ export type Background = 'white' | 'muted' | 'accent' | 'dark';
 export type ButtonAction = 'next' | 'url' | 'form';
 export interface Block {
   id: string;
-  type: 'hero' | 'text' | 'image' | 'video' | 'form' | 'reviews' | 'testimonials' | 'features' | 'faq' | 'countdown' | 'button' | 'divider';
+  type: 'hero' | 'text' | 'image' | 'video' | 'form' | 'booking' | 'reviews' | 'testimonials' | 'features' | 'faq' | 'countdown' | 'button' | 'divider';
   bg?: Background;
   align?: 'left' | 'center';
   // hero / text / sections
@@ -29,6 +29,9 @@ export interface Block {
   // lead form
   form_slug?: string;
   after?: 'next' | 'message';
+  // booking calendar (E1): the business's public key, filled in by the editor
+  booking_key?: string;
+  service_id?: string;
   // reviews
   count?: number;
   // lists
@@ -85,6 +88,7 @@ export const BLOCK_TYPES: { type: Block['type']; label: string }[] = [
   { type: 'image', label: 'Image' },
   { type: 'video', label: 'Video' },
   { type: 'form', label: 'Lead form' },
+  { type: 'booking', label: 'Booking calendar' },
   { type: 'features', label: 'Benefits' },
   { type: 'reviews', label: 'Google reviews' },
   { type: 'testimonials', label: 'Testimonials' },
@@ -110,6 +114,7 @@ export function newBlock(type: Block['type']): Block {
     case 'image': return { ...base, src: '', alt: '' };
     case 'video': return { ...base, url: '' };
     case 'form': return { ...base, form_slug: '', title: '', after: 'next' };
+    case 'booking': return { ...base, title: 'Pick a time that suits you', booking_key: '', service_id: '' };
     case 'features': return { ...base, title: 'Why choose us', items: [{ title: 'Fast', text: 'Booked in days, not weeks.' }, { title: 'Friendly', text: 'A team that listens.' }, { title: 'Fair', text: 'Clear prices up front.' }] };
     case 'reviews': return { ...base, title: 'What our customers say', count: 3, bg: 'muted' };
     case 'testimonials': return { ...base, title: 'Happy customers', items: [{ text: 'They were brilliant from start to finish.', name: 'Sarah K.' }] };

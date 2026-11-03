@@ -7,7 +7,7 @@ import { relativeTime } from '@/lib/activity';
 import { fetchTeam } from '@/lib/team';
 import { isUnread, needsTeam, useCannedResponses, useInbox, visitorLabel, type InboxConversation } from '@/lib/liveChat';
 import { useWebsiteChat } from '@/lib/websiteChat';
-import { useChatWidgets } from '@/lib/chatWidgets';
+import { useChatScope } from '@/lib/chatScope';
 import { supabase } from '@/lib/supabase';
 import { LiveChatHeader } from '@/components/livechat/LiveChatHeader';
 import { ChannelIcon } from '@/components/livechat/ChannelIcon';
@@ -24,7 +24,8 @@ export function LiveChatInboxPage() {
   const { organization, can } = useLocationContext();
   const canReply = can('chat.reply');
   const { conversations, loading, error, patch } = useInbox();
-  const { items: canned } = useCannedResponses();
+  const chat = useChatScope();
+  const { items: canned } = useCannedResponses(chat.widgetId, chat.ready);
   const { settings: chatSettings, callsAvailable } = useWebsiteChat();
   const callsOn = callsAvailable && Boolean(chatSettings?.widget.calls?.enabled);
   const [team, setTeam] = useState<TeamMember[]>([]);
@@ -32,8 +33,7 @@ export function LiveChatInboxPage() {
   const [filter, setFilter] = useState<Filter>('open');
   const [query, setQuery] = useState('');
   const [channel, setChannel] = useState<string>('all');
-  const [widgetFilter, setWidgetFilter] = useState<string>('all');
-  const { widgets } = useChatWidgets();
+  const { widgets } = chat;
   // Which extra widget each chat came from (046); loaded on its own so the inbox works without the migration
   const [widgetOf, setWidgetOf] = useState<Record<string, string>>({});
   const widgetCount = widgets.length;
@@ -43,7 +43,11 @@ export function LiveChatInboxPage() {
     supabase.from('chat_conversations').select('id, widget_id').not('widget_id', 'is', null).order('last_message_at', { ascending: false }).limit(1000)
       .then(({ data }) => setWidgetOf(Object.fromEntries((data ?? []).map((r) => [r.id as string, r.widget_id as string]))));
   }, [widgetCount, convoCount]);
-  const widgetName = (id: string) => widgets.find((w) => w.id === widgetOf[id])?.name;
+  // Each chat widget is its own live chat (049): only the selected chat's conversations
+  const scoped = useMemo(
+    () => conversations.filter((c) => (chat.scope === 'main' ? !widgetOf[c.id] : widgetOf[c.id] === chat.scope)),
+    [conversations, widgetOf, chat.scope],
+  );
   const selectedId = params.get('c');
 
   useEffect(() => {
@@ -52,16 +56,16 @@ export function LiveChatInboxPage() {
   }, [organization]);
 
   const counts = useMemo(() => ({
-    waiting: conversations.filter(needsTeam).length,
-    open: conversations.filter((c) => c.status === 'open').length,
-    mine: conversations.filter((c) => c.status === 'open' && c.assigned_to === user?.id).length,
-    resolved: conversations.filter((c) => c.status === 'resolved').length,
-    all: conversations.length,
-  }), [conversations, user]);
+    waiting: scoped.filter(needsTeam).length,
+    open: scoped.filter((c) => c.status === 'open').length,
+    mine: scoped.filter((c) => c.status === 'open' && c.assigned_to === user?.id).length,
+    resolved: scoped.filter((c) => c.status === 'resolved').length,
+    all: scoped.length,
+  }), [scoped, user]);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return conversations
+    return scoped
       .filter((c) => {
         if (filter === 'waiting') return needsTeam(c);
         if (filter === 'open') return c.status === 'open';
@@ -70,11 +74,10 @@ export function LiveChatInboxPage() {
         return true;
       })
       .filter((c) => channel === 'all' || c.channel === channel)
-      .filter((c) => widgetFilter === 'all' || (widgetFilter === 'main' ? c.channel === 'web_chat' && !widgetOf[c.id] : widgetOf[c.id] === widgetFilter))
       .filter((c) => !q || [c.visitor_name, c.visitor_email, c.visitor_phone, c.last_message_preview, ...c.tags].some((v) => v?.toLowerCase().includes(q)))
       // Chats waiting for the team first
       .sort((a, b) => Number(needsTeam(b)) - Number(needsTeam(a)));
-  }, [conversations, filter, query, user, channel, widgetFilter, widgetOf]);
+  }, [scoped, filter, query, user, channel]);
 
   const selected = conversations.find((c) => c.id === selectedId) ?? null;
   const open = useCallback((id: string | null) => setParams(id ? { c: id } : {}, { replace: true }), [setParams]);
@@ -102,13 +105,6 @@ export function LiveChatInboxPage() {
                 {CHANNELS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
               </select>
             )}
-            {widgets.length > 0 && (
-              <select className="input-field !py-1 text-sm" value={widgetFilter} onChange={(e) => setWidgetFilter(e.target.value)} aria-label="Chat widget">
-                <option value="all">All widgets</option>
-                <option value="main">Main widget</option>
-                {widgets.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-              </select>
-            )}
             <div className="flex gap-1 flex-wrap">
               {filters.map(([key, label]) => (
                 <button
@@ -129,7 +125,7 @@ export function LiveChatInboxPage() {
               <p className="text-sm text-slate-500 p-4">{filter === 'waiting' ? 'Nobody is waiting for the team.' : 'No chats here.'}</p>
             ) : (
               <ul>
-                {shown.map((c) => <ConversationItem key={c.id} c={c} widget={widgetName(c.id)} active={c.id === selectedId} team={team} me={user?.id} onClick={() => open(c.id)} />)}
+                {shown.map((c) => <ConversationItem key={c.id} c={c} active={c.id === selectedId} team={team} me={user?.id} onClick={() => open(c.id)} />)}
               </ul>
             )}
           </div>

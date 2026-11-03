@@ -4,14 +4,35 @@ import { AlertCircle, Bot, CheckCircle2, Copy, Facebook, Globe, Instagram, Loade
 import { useLocationContext } from '@/context/LocationContext';
 import { CHANNELS, DEFAULT_AGENT, MAX_INSTRUCTIONS, connectMetaMessages, fetchMetaStatus, useAiAgent, type AgentChannel, type AgentConfig, type MetaStatus } from '@/lib/aiAgent';
 import { LiveChatHeader } from '@/components/livechat/LiveChatHeader';
+import { useChatScope } from '@/lib/chatScope';
 
 const CHANNEL_ICONS: Record<AgentChannel, typeof Globe> = { web_chat: Globe, messenger: Facebook, instagram: Instagram };
 
-/** W5: the Conversation AI. One agent (name, tone, instructions, knowledge) for every channel. */
+/**
+ * W5: the Conversation AI (name, tone, instructions, knowledge). The main widget's agent also answers
+ * Messenger and Instagram; every extra chat widget has its own agent (049).
+ */
 export function LiveChatAgentPage() {
   const { can } = useLocationContext();
   const canEdit = can('business.edit');
-  const { agent, loading, error, save } = useAiAgent();
+  const { agent: mainAgent, loading: mainLoading, error: mainError, save: saveMain } = useAiAgent();
+  const chat = useChatScope();
+  const w = chat.widget;
+  const loading = mainLoading || !chat.ready;
+  const error = w ? null : mainError;
+  // The selected chat's agent: the main one, or the extra widget's own
+  const agent: AgentConfig = w
+    ? { ...DEFAULT_AGENT, ...(w.agent ?? {}), name: w.agent?.name ?? w.agent_name ?? '', channels: { web_chat: w.ai_enabled } }
+    : mainAgent;
+  const save = async (values: AgentConfig) => {
+    if (!w) return saveMain(values);
+    const clean = { name: values.name?.trim().slice(0, 40) ?? '', tone: values.tone, instructions: values.instructions?.trim().slice(0, MAX_INSTRUCTIONS) ?? '', assist: values.assist !== false };
+    const ai_enabled = values.channels?.web_chat !== false;
+    const r = await chat.update(w.id, { agent: clean, ai_enabled, agent_name: clean.name || null });
+    // Before migration 049 a widget has no agent of its own: keep its name and AI switch
+    if (r.error && /agent/.test(r.error)) return (await chat.update(w.id, { ai_enabled, agent_name: clean.name || null })).error;
+    return r.error;
+  };
   const [form, setForm] = useState<AgentConfig>(DEFAULT_AGENT);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -21,11 +42,14 @@ export function LiveChatAgentPage() {
 
   useEffect(() => {
     if (!loading) setForm(agent);
-  }, [agent, loading]);
+    // When the chat changes or finishes loading (agent is rebuilt on every render)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, mainAgent, w?.id, w?.updated_at]);
 
   useEffect(() => {
+    if (w) return;
     fetchMetaStatus().then(setMeta).catch((e) => setMetaError(e instanceof Error ? e.message : 'Couldn’t check Facebook and Instagram'));
-  }, []);
+  }, [w]);
 
   const set = <K extends keyof AgentConfig>(k: K, v: AgentConfig[K]) => setForm((f) => ({ ...f, [k]: v }));
   const setChannel = (c: AgentChannel, on: boolean) => set('channels', { ...form.channels, [c]: on });
@@ -57,7 +81,9 @@ export function LiveChatAgentPage() {
 
   return (
     <div className="space-y-4">
-      <LiveChatHeader subtitle="One AI agent for every channel: it answers from your business details and help articles, and hands over to your team when needed." />
+      <LiveChatHeader subtitle={w
+        ? `The AI for “${w.name}”: it answers from this chat’s own details and help articles, and hands over to your team when needed.`
+        : 'The main chat’s AI agent: it answers your website chat, Messenger and Instagram from your business details and help articles, and hands over to your team when needed.'} />
       {error && <p className="text-sm text-rose-700 inline-flex items-start gap-1.5"><AlertCircle className="w-4 h-4 shrink-0 mt-0.5" /> {error}</p>}
 
       <div className="grid grid-cols-1 xl:grid-cols-[1fr_380px] gap-4 items-start">
@@ -95,7 +121,7 @@ export function LiveChatAgentPage() {
             <div className="pt-4 border-t border-slate-100 space-y-3">
               <h2 className="text-base font-semibold text-slate-900">Where the AI answers</h2>
               <ul className="space-y-2">
-                {CHANNELS.map(({ id, label }) => {
+                {CHANNELS.filter(({ id }) => !w || id === 'web_chat').map(({ id, label }) => {
                   const Icon = CHANNEL_ICONS[id];
                   const on = id === 'web_chat' ? form.channels?.web_chat !== false : form.channels?.[id] === true;
                   const unavailable = id !== 'web_chat' && !metaReady;
@@ -103,7 +129,7 @@ export function LiveChatAgentPage() {
                     <li key={id} className="flex items-start gap-3 rounded-xl border border-slate-200 p-3">
                       <Icon className="w-5 h-5 text-slate-500 mt-0.5" />
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-slate-800">{label}</p>
+                        <p className="text-sm font-medium text-slate-800">{w && id === 'web_chat' ? `Website chat (${w.name})` : label}</p>
                         <p className="text-xs text-slate-500">
                           {on ? 'The AI answers first; your team can take over any conversation.' : 'Messages wait for your team in the Inbox.'}
                           {unavailable && ' Switch Messenger & Instagram messages on first (right).'}
@@ -150,6 +176,13 @@ export function LiveChatAgentPage() {
           </div>
         </form>
 
+        {w ? (
+          <section className="card p-5 space-y-2">
+            <h2 className="text-base font-semibold text-slate-900">This chat’s AI</h2>
+            <p className="text-sm text-slate-500">“{w.name}” has its own AI agent, <Link to="/chat/settings" className="text-sky-600 hover:underline">business details</Link> and <Link to="/chat/knowledge" className="text-sky-600 hover:underline">help articles</Link>. Changes here don’t affect your other chats.</p>
+            <p className="text-sm text-slate-500">Messenger and Instagram are answered by the Main widget’s AI (switch to it with the chat selector above).</p>
+          </section>
+        ) : (
         <section className="card p-5 space-y-4">
           <h2 className="text-base font-semibold text-slate-900">Messenger & Instagram</h2>
           <p className="text-sm text-slate-500">Messages to your Facebook Page and Instagram account arrive in the Live chat inbox, next to website chats.</p>
@@ -183,6 +216,7 @@ export function LiveChatAgentPage() {
             </div>
           )}
         </section>
+        )}
       </div>
     </div>
   );

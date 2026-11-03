@@ -4,7 +4,7 @@ import { useLocationContext } from '@/context/LocationContext';
 import { fetchChatAnalytics, pagePath, type CallStats, type ChatAnalytics } from '@/lib/liveChat';
 import { LiveChatHeader } from '@/components/livechat/LiveChatHeader';
 import { channelLabel } from '@/lib/aiAgent';
-import { useChatWidgets } from '@/lib/chatWidgets';
+import { useChatScope } from '@/lib/chatScope';
 
 const RANGES: [number, string][] = [[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days']];
 
@@ -19,6 +19,7 @@ const pct = (part: number, whole: number) => (whole ? `${Math.round((part / whol
 
 /** W1b: how the chat is doing. Chats, AI vs team, response time, ratings, leads, calls. */
 export function LiveChatAnalyticsPage() {
+  const chat = useChatScope();
   const { location } = useLocationContext();
   const [days, setDays] = useState(30);
   const [data, setData] = useState<{ analytics: ChatAnalytics; calls: CallStats | null } | null>(null);
@@ -26,26 +27,25 @@ export function LiveChatAnalyticsPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!location) return;
+    if (!location || !chat.ready) return;
     let cancelled = false;
     setLoading(true);
-    fetchChatAnalytics(location.id, days)
+    fetchChatAnalytics(location.id, days, chat.scope)
       .then((d) => { if (!cancelled) { setData(d); setError(null); } })
       .catch((e) => { if (!cancelled) setError(e instanceof Error ? e.message : 'Couldn’t load analytics'); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => {
       cancelled = true;
     };
-  }, [location, days]);
+  }, [location, days, chat.scope, chat.ready]);
 
   const a = data?.analytics;
-  const { widgets } = useChatWidgets();
-  const widgetLabel = (id: string) => (id === 'default' ? 'Main widget' : widgets.find((w) => w.id === id)?.name ?? 'Deleted widget');
+
   const calls = data?.calls;
 
   return (
     <div className="space-y-4">
-      <LiveChatHeader />
+      <LiveChatHeader subtitle={`Numbers for “${chat.name}”.`} />
       <div className="flex items-center gap-2">
         <select className="input-field !w-auto text-sm" value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Period">
           {RANGES.map(([d, label]) => <option key={d} value={d}>{label}</option>)}
@@ -98,9 +98,6 @@ export function LiveChatAnalyticsPage() {
               )}
             </section>
             <TableCard title="Chats by channel" empty="No chats yet." rows={Object.entries(a.by_channel ?? {}).sort((x, y) => y[1] - x[1]).map(([ch, n]) => [channelLabel(ch), n])} />
-            {widgets.length > 0 && (
-              <TableCard title="Website chats by widget" empty="No website chats yet." rows={Object.entries(a.by_widget ?? {}).sort((x, y) => y[1] - x[1]).map(([id, n]) => [widgetLabel(id), n])} />
-            )}
             <TableCard title="Top pages chats start on" empty="No chats yet." rows={a.top_pages.map((p) => [pagePath(p.page) ?? p.page, p.chats])} />
             <TableCard title="Tags" empty="No tags yet. Add them from the visitor panel in the Inbox." rows={a.top_tags.map((t) => [t.tag, t.chats])} />
           </div>

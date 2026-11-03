@@ -150,6 +150,7 @@
     '.event{align-self:center;font-size:12px;color:#64748b;text-align:center;padding:4px 8px}',
     '.src{align-self:flex-start;font-size:12px;color:#475569;margin-top:-4px}.src button{background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;cursor:pointer;font-size:12px}',
     '.chips{display:flex;flex-wrap:wrap;gap:6px;align-self:flex-start;max-width:95%}',
+    '.book{align-self:flex-start;display:inline-block;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;font-size:14px;border-radius:10px;padding:8px 14px;margin-top:-2px}.book:hover{opacity:.9}',
     '.chip{border:1px solid var(--accent);color:var(--accent);background:#fff;border-radius:999px;padding:6px 11px;font-size:13px;cursor:pointer;text-align:left}.chip:hover{background:#f1f5f9}',
     '.typing{align-self:flex-start;font-size:13px;color:#64748b;padding:4px 2px}',
     '.card{align-self:stretch;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px;font-size:13px;color:#334155;display:flex;flex-direction:column;gap:8px}',
@@ -415,6 +416,15 @@
           src.appendChild(b);
         });
         put(src);
+      }
+      // Online booking (E1): the AI offers a button to the booking page
+      var bookUrl = m.meta && m.meta.booking && safeUrl(m.meta.booking.url);
+      if (bookUrl) {
+        var book = el('a', 'book', '📅 Book a time');
+        book.href = bookUrl;
+        book.target = '_blank';
+        book.rel = 'noopener';
+        put(book);
       }
     }
     /** Follow-up questions under the latest AI answer only. */

@@ -10,6 +10,7 @@ import { domainLinksFor } from '@/lib/domains';
 import { supabase } from '@/lib/supabase';
 import type { PublicFormData } from '@/components/forms/LeadFormView';
 import { FunnelRenderer } from '@/components/funnels/FunnelRenderer';
+import { BookingBlockFields } from '@/components/bookings/FunnelBookingBlock';
 import {
   BLOCK_TYPES, FONTS, addStep, blockLabel, deleteStep, fetchFunnel, newBlock, publicFunnelUrl, saveFunnel, saveStep, validGa, validPixel,
   type Background, type Block, type Funnel, type FunnelStep, type PublicFunnel,
@@ -319,6 +320,7 @@ function BlockCard({ b, open, onOpen, onChange, onMove, onCopy, onDelete, first,
           {b.type === 'text' && (<>{input('title', 'Heading (optional)', 120)}{input('text', 'Text: **bold**, [link](https://…)', 5000, true)}</>)}
           {b.type === 'image' && (<>{input('src', 'Image address (https://)', 2000)}{input('alt', 'Description (for screen readers)', 200)}{input('link', 'Link when clicked (optional)', 2000)}</>)}
           {b.type === 'video' && (<>{input('title', 'Heading (optional)', 120)}{input('url', 'YouTube or Vimeo link', 500, false, 'https://www.youtube.com/watch?v=…')}</>)}
+          {b.type === 'booking' && <BookingBlockFields b={b} onChange={onChange} />}
           {b.type === 'form' && (
             <>
               <Field label="Lead form">

@@ -25,6 +25,9 @@ const ReviewsPage = page('ReviewsPage', () => import('@/pages/ReviewsPage'));
 const SeoPage = page('SeoPage', () => import('@/pages/SeoPage'));
 const SocialPage = page('SocialPage', () => import('@/pages/SocialPage'));
 const LeadsPage = page('LeadsPage', () => import('@/pages/LeadsPage'));
+const BookingsPage = page('BookingsPage', () => import('@/pages/BookingsPage'));
+const PublicBookingPage = page('PublicBookingPage', () => import('@/pages/PublicBookingPage'));
+const ManageBookingPage = page('ManageBookingPage', () => import('@/pages/ManageBookingPage'));
 const IntegrationsPage = page('IntegrationsPage', () => import('@/pages/IntegrationsPage'));
 const AdsPage = page('AdsPage', () => import('@/pages/AdsPage'));
 const AgencyPage = page('AgencyPage', () => import('@/pages/AgencyPage'));
@@ -90,6 +93,7 @@ function AppRoutes() {
       <Route path="/seo" element={<SeoPage />} />
       <Route path="/social" element={<SocialPage />} />
       <Route path="/leads" element={<LeadsPage />} />
+      <Route path="/bookings" element={<BookingsPage />} />
       <Route path="/forms" element={<LeadFormsPage />} />
       <Route path="/forms/:id" element={<LeadFormEditorPage />} />
       <Route path="/funnels" element={<FunnelsPage />} />
@@ -162,7 +166,12 @@ function App() {
     return (
       <Suspense fallback={<PageLoading />}>
         <SiteContext.Provider value={host.site}>
-          <SitePage site={host.site} />
+          {/* Booking pages work on every connected domain (funnels embed them) */}
+          <Routes>
+            <Route path="/book/m/:token" element={<ManageBookingPage />} />
+            <Route path="/book/:key" element={<PublicBookingPage />} />
+            <Route path="*" element={<SitePage site={host.site} />} />
+          </Routes>
         </SiteContext.Provider>
       </Suspense>
     );
@@ -182,6 +191,9 @@ function App() {
       <Route path="/r/:token" element={<ReviewLandingPage />} />
       {/* Public: a lead form's landing page (or ?embed=1 for websites) */}
       <Route path="/f/:slug" element={<PublicFormPage />} />
+      {/* Public: a business's booking page (or ?embed=1 for websites and funnels), and the customer's own appointment */}
+      <Route path="/book/m/:token" element={<ManageBookingPage />} />
+      <Route path="/book/:key" element={<PublicBookingPage />} />
       {/* Public: published funnels */}
       <Route path="/s/:slug" element={<PublicFunnelPage />} />
       <Route path="/s/:slug/:step" element={<PublicFunnelPage />} />

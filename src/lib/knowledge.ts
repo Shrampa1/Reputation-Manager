@@ -4,7 +4,7 @@ import { callFunction } from '@/lib/functions';
 import { useLocationContext } from '@/context/LocationContext';
 import { chatApi } from '@/lib/websiteChat';
 
-/** Knowledge base (Live chat W3, migration 040 + the knowledge-import function). */
+/** Knowledge base (Live chat W3, migration 040 + the knowledge-import function). Each chat widget has its own (049). */
 export interface KbArticle {
   id: string;
   title: string;
@@ -22,21 +22,25 @@ export const EMPTY_ARTICLE: KbDraft = { title: '', body: '', category: '', statu
 
 const COLUMNS = 'id, title, body, category, status, source_url, views, helpful_yes, helpful_no, updated_at';
 
-export function useKnowledgeBase() {
+/** One chat's articles: widgetId null = the main widget. */
+export function useKnowledgeBase(widgetId: string | null = null, ready = true) {
   const { location } = useLocationContext();
   const [articles, setArticles] = useState<KbArticle[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    if (!location) return;
-    const { data, error } = await supabase.from('kb_articles').select(COLUMNS).eq('location_id', location.id)
+    if (!location || !ready) return;
+    const base = () => supabase.from('kb_articles').select(COLUMNS).eq('location_id', location.id);
+    let { data, error } = await (widgetId ? base().eq('widget_id', widgetId) : base().is('widget_id', null))
       .order('category', { nullsFirst: false }).order('title').limit(1000);
+    // Before migration 049 there's one shared knowledge base
+    if (error && !widgetId && /widget_id/.test(error.message)) ({ data, error } = await base().order('category', { nullsFirst: false }).order('title').limit(1000));
     setArticles((data as KbArticle[]) ?? []);
     // Usually means migration 040 hasn't been run yet
     setError(error?.message ?? null);
     setLoading(false);
-  }, [location]);
+  }, [location, widgetId, ready]);
 
   useEffect(() => {
     load();
@@ -47,11 +51,11 @@ export function useKnowledgeBase() {
     const row = { title: values.title, body: values.body, category: values.category?.trim() || null, status: values.status };
     const { error } = id
       ? await supabase.from('kb_articles').update(row).eq('id', id)
-      : await supabase.from('kb_articles').insert({ location_id: location.id, ...row });
+      : await supabase.from('kb_articles').insert({ location_id: location.id, ...row, ...(widgetId ? { widget_id: widgetId } : {}) });
     if (error) return error.message;
     await load();
     return null;
-  }, [location, load]);
+  }, [location, load, widgetId]);
 
   const remove = useCallback(async (id: string) => {
     const { error } = await supabase.from('kb_articles').delete().eq('id', id);
@@ -66,8 +70,10 @@ export interface ImportResult {
   imported: { url: string; title: string; status: 'added' | 'updated' }[];
   skipped: { url: string; reason: string }[];
 }
-export const importPages = (urls: string[], status: KbDraft['status']) => callFunction<ImportResult>('knowledge-import', { action: 'import', urls, status });
-export const importSitemap = (status: KbDraft['status']) => callFunction<ImportResult>('knowledge-import', { action: 'sitemap', status });
+export const importPages = (urls: string[], status: KbDraft['status'], widgetId: string | null = null) =>
+  callFunction<ImportResult>('knowledge-import', { action: 'import', urls, status, ...(widgetId ? { widgetId } : {}) });
+export const importSitemap = (status: KbDraft['status'], widgetId: string | null = null) =>
+  callFunction<ImportResult>('knowledge-import', { action: 'sitemap', status, ...(widgetId ? { widgetId } : {}) });
 
 // ---------- public help centre (no sign-in; through the website-chat function) ----------
 export interface PublicArticleSummary { id: string; title: string; category: string | null; snippet: string }

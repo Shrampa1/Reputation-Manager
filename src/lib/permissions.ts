@@ -22,7 +22,8 @@ export type Permission =
   | 'prospects.manage'
   | 'approvals.respond'
   | 'chat.reply'
-  | 'campaigns.send';
+  | 'campaigns.send'
+  | 'bookings.manage';
 
 export interface PermissionInfo {
   permission: Permission;
@@ -61,6 +62,7 @@ export const FALLBACK_DEFAULTS: Record<Permission, { owner: boolean; admin: bool
   'approvals.respond': { owner: true, admin: true, member: false },
   'chat.reply': { owner: true, admin: true, member: true },
   'campaigns.send': { owner: true, admin: true, member: false },
+  'bookings.manage': { owner: true, admin: true, member: true },
 };
 
 export function defaultPermissions(role: ViewerRole | null): Record<Permission, boolean> {

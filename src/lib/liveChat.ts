@@ -199,16 +199,20 @@ export const startChatWithVisitor = (locationId: string, visitorId: string, text
   rpc<InboxConversation>('chat_start_with_visitor', { p_location: locationId, p_visitor: visitorId, p_text: text });
 
 // ---------- saved replies ----------
-export function useCannedResponses() {
+/** One chat's saved replies: widgetId null = the main widget (049). */
+export function useCannedResponses(widgetId: string | null = null, ready = true) {
   const { location } = useLocationContext();
   const [items, setItems] = useState<CannedResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const load = useCallback(async () => {
-    if (!location) return;
-    const { data } = await supabase.from('chat_canned_responses').select('id, shortcut, body').eq('location_id', location.id).order('shortcut');
+    if (!location || !ready) return;
+    const base = () => supabase.from('chat_canned_responses').select('id, shortcut, body').eq('location_id', location.id);
+    const first = await (widgetId ? base().eq('widget_id', widgetId) : base().is('widget_id', null)).order('shortcut');
+    // Before migration 049 there's one shared list
+    const { data } = first.error && !widgetId ? await base().order('shortcut') : first;
     setItems((data as CannedResponse[]) ?? []);
     setLoading(false);
-  }, [location]);
+  }, [location, widgetId, ready]);
   useEffect(() => {
     load();
   }, [load]);
@@ -217,11 +221,11 @@ export function useCannedResponses() {
     if (!location) return 'No business selected';
     const { error } = id
       ? await supabase.from('chat_canned_responses').update(values).eq('id', id)
-      : await supabase.from('chat_canned_responses').insert({ location_id: location.id, ...values });
+      : await supabase.from('chat_canned_responses').insert({ location_id: location.id, ...values, ...(widgetId ? { widget_id: widgetId } : {}) });
     if (error) return error.code === '23505' ? `/${values.shortcut.replace(/^\//, '')} is already used.` : error.message;
     await load();
     return null;
-  }, [location, load]);
+  }, [location, load, widgetId]);
   const remove = useCallback(async (id: string) => {
     await supabase.from('chat_canned_responses').delete().eq('id', id);
     setItems((xs) => xs.filter((x) => x.id !== id));
@@ -230,19 +234,23 @@ export function useCannedResponses() {
 }
 
 // ---------- visitors online ----------
-export function useVisitorsOnline() {
+/** Visitors on one chat's website (049): widgetId null = the main widget. */
+export function useVisitorsOnline(widgetId: string | null = null, ready = true) {
   const { location } = useLocationContext();
   const [visitors, setVisitors] = useState<OnlineVisitor[]>([]);
   const [loading, setLoading] = useState(true);
   const load = useCallback(async () => {
-    if (!location) return;
-    const { data } = await supabase.from('chat_visitors')
+    if (!location || !ready) return;
+    const base = () => supabase.from('chat_visitors')
       .select('visitor_id, first_seen_at, last_seen_at, current_page, page_title, pages_viewed, visits, info')
-      .eq('location_id', location.id).gte('last_seen_at', new Date(Date.now() - ONLINE_MS).toISOString())
+      .eq('location_id', location.id).gte('last_seen_at', new Date(Date.now() - ONLINE_MS).toISOString());
+    const first = await (widgetId ? base().eq('widget_id', widgetId) : base().is('widget_id', null))
       .order('last_seen_at', { ascending: false }).limit(200);
+    // Before migration 049 visitors aren't split by chat
+    const { data } = first.error && !widgetId ? await base().order('last_seen_at', { ascending: false }).limit(200) : first;
     setVisitors((data as OnlineVisitor[]) ?? []);
     setLoading(false);
-  }, [location]);
+  }, [location, widgetId, ready]);
   useEffect(() => {
     load();
     const timer = setInterval(() => { if (document.visibilityState === 'visible') load(); }, 15_000);
@@ -407,11 +415,15 @@ export interface ChatAnalytics {
 }
 export interface CallStats { calls: number; inbound: number; outbound: number; answered: number; missed: number; avg_seconds: number | null; total_seconds: number }
 
-export async function fetchChatAnalytics(locationId: string, days: number) {
+/** scope: 'main', a chat widget id, or null for every chat (049). */
+export async function fetchChatAnalytics(locationId: string, days: number, scope: string | null = null) {
   const to = new Date(Date.now() + 60_000);
   const from = new Date(Date.now() - days * 86_400_000);
-  const args = { p_location: locationId, p_from: from.toISOString(), p_to: to.toISOString() };
-  const [a, c] = await Promise.all([supabase.rpc('chat_analytics', args), supabase.rpc('chat_call_stats', args)]);
+  const base = { p_location: locationId, p_from: from.toISOString(), p_to: to.toISOString() };
+  const args = scope ? { ...base, p_widget: scope } : base;
+  let [a, c] = await Promise.all([supabase.rpc('chat_analytics', args), supabase.rpc('chat_call_stats', args)]);
+  // Before migration 049 the numbers aren't split by chat
+  if (a.error && scope) [a, c] = await Promise.all([supabase.rpc('chat_analytics', base), supabase.rpc('chat_call_stats', base)]);
   if (a.error) throw new Error(a.error.message);
   return { analytics: a.data as ChatAnalytics, calls: (c.error ? null : c.data) as CallStats | null };
 }

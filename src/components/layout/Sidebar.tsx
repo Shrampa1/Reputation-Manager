@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Star, MapPin, CalendarDays, Inbox, Megaphone, LogOut, Plug, UserCog, Users, History, CreditCard, ShieldCheck, KeyRound, Briefcase,
   FileText, Workflow, Target, MessageSquareText, ClipboardCheck, MapPinned, Crosshair, ListChecks, FileBarChart, MessagesSquare, ClipboardList, Gauge,
-  BookUser, Mail, ChevronDown, Filter, Globe,
+  BookUser, Mail, ChevronDown, Filter, Globe, CalendarCheck,
 } from 'lucide-react';
 import { useBranding } from '@/hooks/useBranding';
 import type { Permission } from '@/lib/permissions';
@@ -60,6 +60,7 @@ const sections: { id: string; label: string; items: NavItem[] }[] = [
     label: 'Leads & customers',
     items: [
       { label: 'Leads', path: '/leads', icon: Inbox },
+      { label: 'Bookings', path: '/bookings', icon: CalendarCheck },
       { label: 'Live chat', path: '/chat', icon: MessagesSquare },
       { label: 'Lead forms', path: '/forms', icon: ClipboardList },
       { label: 'Contacts', path: '/contacts', icon: BookUser, permission: 'reviews.request' },

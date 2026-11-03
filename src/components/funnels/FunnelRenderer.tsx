@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { CheckCircle2, ChevronDown, Loader2, Star } from 'lucide-react';
 import { LeadFormView, type PublicFormData } from '@/components/forms/LeadFormView';
+import { FunnelBookingBlock } from '@/components/bookings/FunnelBookingBlock';
 import { FONTS, accentOf, httpsUrl, linkUrl, videoEmbed, type Block, type FunnelSettings, type PublicFunnel } from '@/lib/funnels';
 
 type Answers = Record<string, string | string[]>;
@@ -134,6 +135,8 @@ function BlockBody({ b, ctx, accent, dark, act }: { b: Block; ctx: RenderContext
     }
     case 'form':
       return <FormBlock b={b} ctx={ctx} />;
+    case 'booking':
+      return <FunnelBookingBlock b={b} preview={Boolean(ctx.onSelect)} onConvert={ctx.onConvert} />;
     case 'features':
       return (
         <div>

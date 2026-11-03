@@ -4,7 +4,9 @@ import { AlertCircle, Check, CheckCircle2, Copy, Loader2, Plus, Save, Trash2 } f
 import { useLocationContext } from '@/context/LocationContext';
 import { fetchTeam } from '@/lib/team';
 import type { TeamMember } from '@/types';
-import { MAX_EXTRA_INFO, useChatWidgets, widgetExtras, widgetToSettings, type WidgetExtras } from '@/lib/chatWidgets';
+import { widgetExtras, widgetToSettings, type WidgetExtras } from '@/lib/chatWidgets';
+import { useChatScope } from '@/lib/chatScope';
+import { useAiAgent } from '@/lib/aiAgent';
 import {
   DEFAULT_CHAT,
   MAX_INFO,
@@ -43,18 +45,21 @@ const timeZones = (() => {
   }
 })();
 
-/** Live chat → Settings: the AI assistant, how the chat looks and behaves, and the code for the website. */
+/**
+ * Live chat → Settings for the chat chosen at the top (the main widget, or an extra widget: since 049
+ * a separate live chat with its own details, look and code).
+ */
 export function WebsiteChatPage() {
   const { location, organization, can } = useLocationContext();
   const canEdit = can('business.edit');
   const { settings, usage, callsAvailable, loading, loadError, save } = useWebsiteChat();
-  const chatWidgets = useChatWidgets();
+  const chat = useChatScope();
+  const { agent: mainAgent } = useAiAgent();
   const [params, setParams] = useSearchParams();
-  // 'main' = the business's main widget (chat_settings); otherwise an extra widget's id
-  const selected = chatWidgets.widgets.some((x) => x.id === params.get('widget')) ? (params.get('widget') as string) : 'main';
-  const current = chatWidgets.widgets.find((x) => x.id === selected) ?? null;
+  // null = the main widget (chat_settings); otherwise the extra widget chosen at the top
+  const current = chat.widget;
   const [form, setForm] = useState<ChatSettings>(DEFAULT_CHAT);
-  const [extras, setExtras] = useState<WidgetExtras>({ name: '', extra_info: '', ai_enabled: true, agent_name: null, assign_to: null });
+  const [extras, setExtras] = useState<WidgetExtras>({ name: '', assign_to: null, business_info: '' });
   const [team, setTeam] = useState<TeamMember[]>([]);
   const [section, setSection] = useState<Section>('general');
   const [saving, setSaving] = useState(false);
@@ -78,11 +83,7 @@ export function WebsiteChatPage() {
 
   const pick = (id: string) => {
     setMessage(null);
-    setParams((p) => {
-      if (id === 'main') p.delete('widget');
-      else p.set('widget', id);
-      return p;
-    }, { replace: true });
+    chat.setScope(id);
   };
 
   const key = current ? current.key : location?.public_key;
@@ -107,32 +108,40 @@ export function WebsiteChatPage() {
     }
     setSaving(true);
     setMessage(null);
-    const error = current ? (await chatWidgets.save(current.id, form, extras)).error : await save(form);
+    const error = current ? (await chat.save(current.id, form, extras)).error : await save(form);
     setSaving(false);
     setMessage(error ? { ok: false, text: error } : { ok: true, text: form.enabled ? 'Saved. The chat on your website updates within 5 minutes.' : 'Saved. The chat is switched off.' });
   };
 
   const addWidget = async () => {
-    const name = window.prompt('Name for the new chat widget (only your team sees it), e.g. Sales, Support, Spring funnel');
+    const name = window.prompt('Name for the new chat (only your team sees it), e.g. Sales, Support, Spring funnel');
     if (!name?.trim()) return;
     try {
-      // Starts as a copy of the main widget's look and behaviour
-      const created = await chatWidgets.create(name, settings ?? DEFAULT_CHAT);
+      // Starts as a copy of the main widget (look, behaviour, details and AI agent); everything can then change
+      const created = await chat.create(name, settings ?? DEFAULT_CHAT, mainAgent);
       pick(created.id);
       setSection('general');
-      setMessage({ ok: true, text: `“${created.name}” created. Change what you like, save, then copy its code from Install.` });
+      setMessage({ ok: true, text: `“${created.name}” created as its own live chat. Change what you like, save, then copy its code from Install.` });
     } catch (err) {
       setMessage({ ok: false, text: err instanceof Error ? err.message : 'Couldn’t create the widget' });
     }
   };
 
   const deleteWidget = async () => {
-    if (!current || !window.confirm(`Delete “${current.name}”? Websites using its code stop showing the chat. Its past chats stay in the Inbox.`)) return;
-    const error = await chatWidgets.remove(current.id);
+    if (!current || !window.confirm(`Delete “${current.name}”? Websites using its code stop showing the chat, and its help articles and saved replies are deleted. Its past conversations move to the main chat’s Inbox.`)) return;
+    const error = await chat.remove(current.id);
     if (error) return setMessage({ ok: false, text: error });
     pick('main');
     setMessage({ ok: true, text: 'Widget deleted.' });
   };
+
+  useEffect(() => {
+    if (params.get('new') !== '1' || !chat.ready || !canEdit) return;
+    setParams((p) => { p.delete('new'); return p; }, { replace: true });
+    addWidget();
+    // Once, when arriving from the chat selector
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params, chat.ready]);
 
   const copy = async () => {
     try {
@@ -157,21 +166,13 @@ export function WebsiteChatPage() {
     <div className="space-y-5">
       <LiveChatHeader subtitle="How the chat looks and behaves on your website, what the AI knows, and the code to add it." />
 
-      <div className="card p-3 flex items-center gap-2 flex-wrap">
-        <span className="text-sm font-medium text-slate-700 px-1">Widget</span>
-        <div className="flex gap-1 flex-wrap flex-1" role="tablist" aria-label="Chat widgets">
-          {[{ id: 'main', name: 'Main widget', on: settings?.enabled }, ...chatWidgets.widgets.map((x) => ({ id: x.id, name: x.name, on: x.enabled }))].map((x) => (
-            <button key={x.id} type="button" role="tab" aria-selected={selected === x.id} onClick={() => pick(x.id)}
-              className={`px-3 py-1.5 rounded-lg text-sm font-medium inline-flex items-center gap-1.5 ${selected === x.id ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>
-              <span className={`w-1.5 h-1.5 rounded-full ${x.on ? 'bg-emerald-400' : 'bg-slate-400'}`} aria-hidden />
-              {x.name}
-            </button>
-          ))}
-        </div>
-        {canEdit && !chatWidgets.error && <button type="button" onClick={addWidget} className="btn-secondary text-sm"><Plus className="w-4 h-4" /> New widget</button>}
-        {canEdit && current && <button type="button" onClick={deleteWidget} className="p-2 text-slate-400 hover:text-rose-600" aria-label={`Delete ${current.name}`} title="Delete this widget"><Trash2 className="w-4 h-4" /></button>}
+      <div className="flex items-center gap-2 flex-wrap text-sm">
+        <span className="text-slate-600">Settings for <strong className="text-slate-900">{chat.name}</strong>{current ? ' (its own live chat)' : ''}</span>
+        <span className="flex-1" />
+        {canEdit && !chat.error && <button type="button" onClick={addWidget} className="btn-secondary text-sm"><Plus className="w-4 h-4" /> New chat widget</button>}
+        {canEdit && current && <button type="button" onClick={deleteWidget} className="btn-secondary text-sm text-rose-700"><Trash2 className="w-4 h-4" /> Delete this chat</button>}
       </div>
-      {chatWidgets.error && <p className="text-xs text-slate-500">Extra widgets need migration 046 ({chatWidgets.error}).</p>}
+      {chat.error && <p className="text-xs text-slate-500">Extra chat widgets need migration 046 ({chat.error}).</p>}
 
       <div className="grid grid-cols-1 xl:grid-cols-[1fr_380px] gap-5 items-start">
         <form onSubmit={submit} className="card overflow-hidden">
@@ -201,25 +202,28 @@ export function WebsiteChatPage() {
                   <input className="input-field" maxLength={60} value={extras.name} onChange={(e) => setExtras({ ...extras, name: e.target.value })} aria-label="Widget name" />
                 </Field>
                 <div>
-                  <label htmlFor="wc-extra" className="block text-sm font-medium text-slate-700 mb-1.5">
-                    What this chat is for <span className="font-normal text-slate-400">(added to your business details for the AI)</span>
-                  </label>
-                  <textarea id="wc-extra" className="input-field text-sm" rows={5} maxLength={MAX_EXTRA_INFO}
-                    placeholder={'This chat is on our spring whitening offer page. Focus on the €99 whitening offer, valid until 31 May, and help people book a free consultation.'}
-                    value={extras.extra_info} onChange={(e) => setExtras({ ...extras, extra_info: e.target.value })} />
-                  <p className="text-xs text-slate-400 mt-1">The AI also knows everything from the main widget’s “About your business” and your help articles.</p>
+                  <div className="flex items-end justify-between gap-2 mb-1.5">
+                    <label htmlFor="wc-info-w" className="block text-sm font-medium text-slate-700">
+                      About your business, for this chat <span className="font-normal text-slate-400">(its AI answers from this and <Link to="/chat/knowledge" className="text-sky-600 hover:underline">its own help articles</Link>)</span>
+                    </label>
+                    {!extras.business_info.trim() && settings?.business_info && (
+                      <button type="button" className="text-xs font-medium text-sky-600 hover:underline shrink-0" onClick={() => setExtras({ ...extras, business_info: settings.business_info })}>
+                        Copy from the main widget
+                      </button>
+                    )}
+                  </div>
+                  <textarea id="wc-info-w" className="input-field font-mono text-[13px]" rows={10} maxLength={MAX_INFO}
+                    placeholder={'What this chat is for and everything its AI should know: services and prices, hours, policies, common questions…\nE.g. This chat is on our spring whitening offer page. Focus on the €99 whitening offer, valid until 31 May.'}
+                    value={extras.business_info} onChange={(e) => setExtras({ ...extras, business_info: e.target.value })} />
+                  <p className="text-xs text-slate-400 mt-1">
+                    {extras.business_info.length.toLocaleString()} / {MAX_INFO.toLocaleString()} characters. Separate from your other chats. Your name, address, phone, website and Google rating are added automatically.
+                  </p>
                 </div>
                 <div>
                   <label htmlFor="wc-greeting" className="block text-sm font-medium text-slate-700 mb-1.5">First message</label>
                   <input id="wc-greeting" className="input-field" maxLength={200} value={form.greeting} onChange={(e) => set('greeting', e.target.value)} required />
                 </div>
-                <Toggle checked={extras.ai_enabled} onChange={(v) => setExtras({ ...extras, ai_enabled: v })}
-                  label="AI answers in this widget" hint="Off: every chat waits for your team (visitors get a “someone will reply shortly” message)." />
-                {extras.ai_enabled && (
-                  <Field label="AI name in this widget" hint="the AI agent’s name if empty">
-                    <input className="input-field" maxLength={40} value={extras.agent_name ?? ''} onChange={(e) => setExtras({ ...extras, agent_name: e.target.value })} aria-label="AI name" />
-                  </Field>
-                )}
+                <p className="text-xs text-slate-500">This chat’s AI (on/off, name, tone, instructions) is on the <Link to="/chat/agent" className="text-sky-600 hover:underline">AI agent</Link> tab.</p>
                 <Field label="New chats go to">
                   <select className="input-field" value={extras.assign_to ?? ''} onChange={(e) => setExtras({ ...extras, assign_to: e.target.value || null })} aria-label="New chats go to">
                     <option value="">Nobody in particular (whole team)</option>

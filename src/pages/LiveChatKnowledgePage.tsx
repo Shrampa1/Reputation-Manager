@@ -4,13 +4,16 @@ import { useLocationContext } from '@/context/LocationContext';
 import { relativeTime } from '@/lib/activity';
 import { EMPTY_ARTICLE, importPages, importSitemap, useKnowledgeBase, type ImportResult, type KbArticle, type KbDraft } from '@/lib/knowledge';
 import { LiveChatHeader } from '@/components/livechat/LiveChatHeader';
+import { useChatScope } from '@/lib/chatScope';
 import { Modal } from '@/components/ui/Modal';
 
 /** W3: help articles the AI answers from, shown in the chat's Help tab and the public help centre. */
 export function LiveChatKnowledgePage() {
   const { location, can } = useLocationContext();
   const canEdit = can('chat.reply');
-  const { articles, loading, error, save, remove, reload } = useKnowledgeBase();
+  const chat = useChatScope();
+  // The selected chat's own articles (049)
+  const { articles, loading, error, save, remove, reload } = useKnowledgeBase(chat.widgetId, chat.ready);
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<{ id?: string; draft: KbDraft } | null>(null);
   const [importing, setImporting] = useState(false);
@@ -25,11 +28,11 @@ export function LiveChatKnowledgePage() {
     return [...m.entries()];
   }, [shown]);
   const categories = useMemo(() => [...new Set(articles.map((a) => a.category).filter(Boolean))] as string[], [articles]);
-  const key = location?.public_key;
+  const key = chat.widget?.key ?? location?.public_key;
 
   return (
     <div className="space-y-4">
-      <LiveChatHeader subtitle="Articles and FAQs. The AI answers from them (and links them), visitors can search them in the chat’s Help tab, and they make up your public help centre." />
+      <LiveChatHeader subtitle={`Articles and FAQs for “${chat.name}”. Its AI answers from them (and links them), visitors search them in the chat’s Help tab, and they make up its public help centre.`} />
 
       <div className="flex items-center gap-2 flex-wrap">
         <div className="relative flex-1 min-w-[220px] max-w-md">
@@ -109,7 +112,7 @@ export function LiveChatKnowledgePage() {
           }}
         />
       )}
-      {importing && <ImportModal onClose={() => setImporting(false)} onDone={reload} />}
+      {importing && <ImportModal widgetId={chat.widgetId} onClose={() => setImporting(false)} onDone={reload} />}
     </div>
   );
 }
@@ -160,7 +163,7 @@ function ArticleEditor({ initial, categories, isNew, onClose, onSave }: { initia
   );
 }
 
-function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+function ImportModal({ widgetId, onClose, onDone }: { widgetId: string | null; onClose: () => void; onDone: () => void }) {
   const [urls, setUrls] = useState('');
   const [status, setStatus] = useState<KbDraft['status']>('published');
   const [busy, setBusy] = useState<'urls' | 'sitemap' | null>(null);
@@ -174,7 +177,7 @@ function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: () => v
     setError(null);
     setResult(null);
     try {
-      const r = kind === 'urls' ? await importPages(list, status) : await importSitemap(status);
+      const r = kind === 'urls' ? await importPages(list, status, widgetId) : await importSitemap(status, widgetId);
       setResult(r);
       onDone();
     } catch (err) {

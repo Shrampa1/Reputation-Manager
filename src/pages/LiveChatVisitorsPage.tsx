@@ -5,6 +5,7 @@ import { useLocationContext } from '@/context/LocationContext';
 import { relativeTime } from '@/lib/activity';
 import { pagePath, startChatWithVisitor, useInbox, useVisitorsOnline, visitorLabel, type OnlineVisitor } from '@/lib/liveChat';
 import { LiveChatHeader } from '@/components/livechat/LiveChatHeader';
+import { useChatScope } from '@/lib/chatScope';
 import { Modal } from '@/components/ui/Modal';
 
 const DeviceIcon = ({ device }: { device?: string }) =>
@@ -13,7 +14,9 @@ const DeviceIcon = ({ device }: { device?: string }) =>
 /** W1: who's on the website right now, and starting a chat with them. */
 export function LiveChatVisitorsPage() {
   const { location, can } = useLocationContext();
-  const { visitors, loading } = useVisitorsOnline();
+  const chat = useChatScope();
+  // People on the selected chat's website (049)
+  const { visitors, loading } = useVisitorsOnline(chat.widgetId, chat.ready);
   const { conversations } = useInbox();
   const navigate = useNavigate();
   const [inviting, setInviting] = useState<OnlineVisitor | null>(null);
@@ -24,7 +27,7 @@ export function LiveChatVisitorsPage() {
 
   return (
     <div className="space-y-4">
-      <LiveChatHeader subtitle="People on your website right now (seen in the last 2 minutes). Updates every 15 seconds." />
+      <LiveChatHeader subtitle={`People on the website with “${chat.name}” right now (seen in the last 2 minutes). Updates every 15 seconds.`} />
       <section className="card overflow-hidden">
         <div className="px-4 py-3 border-b border-slate-200 flex items-center gap-2">
           <Eye className="w-4 h-4 text-emerald-600" />

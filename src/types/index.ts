@@ -151,7 +151,8 @@ export type IntegrationProvider =
   | 'tiktok_ads'
   | 'tiktok_shop'
   | 'multistore'
-  | 'square';
+  | 'square'
+  | 'google_calendar';
 export type IntegrationStatus = 'connected' | 'error' | 'disconnected';
 
 export interface Integration {

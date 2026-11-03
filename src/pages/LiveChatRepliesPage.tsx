@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Loader2, Pencil, Plus, Trash2, Zap } from 'lucide-react';
 import { useLocationContext } from '@/context/LocationContext';
 import { useCannedResponses, type CannedResponse } from '@/lib/liveChat';
+import { useChatScope } from '@/lib/chatScope';
 import { LiveChatHeader } from '@/components/livechat/LiveChatHeader';
 
 const EMPTY = { shortcut: '', body: '' };
@@ -10,7 +11,9 @@ const EMPTY = { shortcut: '', body: '' };
 export function LiveChatRepliesPage() {
   const { can } = useLocationContext();
   const canEdit = can('chat.reply');
-  const { items, loading, save, remove } = useCannedResponses();
+  const chat = useChatScope();
+  // The selected chat's own replies (049)
+  const { items, loading, save, remove } = useCannedResponses(chat.widgetId, chat.ready);
   const [form, setForm] = useState(EMPTY);
   const [editing, setEditing] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -37,7 +40,7 @@ export function LiveChatRepliesPage() {
 
   return (
     <div className="space-y-4 max-w-3xl">
-      <LiveChatHeader subtitle="Answers you send often. In the inbox, type / and the shortcut to insert one." />
+      <LiveChatHeader subtitle={`Answers you send often in “${chat.name}”. In the inbox, type / and the shortcut to insert one.`} />
       {canEdit && (
         <form onSubmit={submit} className="card p-5 space-y-3">
           <p className="text-sm font-semibold text-slate-900">{editing ? 'Edit saved reply' : 'New saved reply'}</p>
