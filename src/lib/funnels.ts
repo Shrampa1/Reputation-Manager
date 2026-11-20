@@ -8,7 +8,7 @@ export type Background = 'white' | 'muted' | 'accent' | 'dark';
 export type ButtonAction = 'next' | 'url' | 'form';
 export interface Block {
   id: string;
-  type: 'hero' | 'text' | 'image' | 'video' | 'form' | 'booking' | 'reviews' | 'testimonials' | 'features' | 'faq' | 'countdown' | 'button' | 'divider';
+  type: 'hero' | 'text' | 'image' | 'video' | 'form' | 'booking' | 'video_wall' | 'reviews' | 'testimonials' | 'features' | 'faq' | 'countdown' | 'button' | 'divider';
   bg?: Background;
   align?: 'left' | 'center';
   // hero / text / sections
@@ -29,7 +29,7 @@ export interface Block {
   // lead form
   form_slug?: string;
   after?: 'next' | 'message';
-  // booking calendar (E1): the business's public key, filled in by the editor
+  // booking calendar (E1) and video testimonials (E8): the business's public key, filled in by the editor
   booking_key?: string;
   service_id?: string;
   // reviews
@@ -92,6 +92,7 @@ export const BLOCK_TYPES: { type: Block['type']; label: string }[] = [
   { type: 'features', label: 'Benefits' },
   { type: 'reviews', label: 'Google reviews' },
   { type: 'testimonials', label: 'Testimonials' },
+  { type: 'video_wall', label: 'Video testimonials' },
   { type: 'faq', label: 'FAQ' },
   { type: 'countdown', label: 'Countdown' },
   { type: 'button', label: 'Button' },
@@ -115,6 +116,7 @@ export function newBlock(type: Block['type']): Block {
     case 'video': return { ...base, url: '' };
     case 'form': return { ...base, form_slug: '', title: '', after: 'next' };
     case 'booking': return { ...base, title: 'Pick a time that suits you', booking_key: '', service_id: '' };
+    case 'video_wall': return { ...base, title: 'Hear it from our customers', booking_key: '', count: 6 };
     case 'features': return { ...base, title: 'Why choose us', items: [{ title: 'Fast', text: 'Booked in days, not weeks.' }, { title: 'Friendly', text: 'A team that listens.' }, { title: 'Fair', text: 'Clear prices up front.' }] };
     case 'reviews': return { ...base, title: 'What our customers say', count: 3, bg: 'muted' };
     case 'testimonials': return { ...base, title: 'Happy customers', items: [{ text: 'They were brilliant from start to finish.', name: 'Sarah K.' }] };

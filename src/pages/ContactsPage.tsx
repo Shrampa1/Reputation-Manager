@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { AlertCircle, BookUser, Download, Loader2, Pencil, Plus, Search, Trash2, Upload } from 'lucide-react';
 import { useLocationContext } from '@/context/LocationContext';
 import { cleanTags, parseContactsCsv, useContacts, type ContactRow, type ImportRow, type Suppression } from '@/lib/contacts';
@@ -110,7 +111,7 @@ export function ContactsPage() {
                   const st = statusOf(c, sup);
                   return (
                     <tr key={c.id} className="hover:bg-slate-50">
-                      <td className="px-4 py-2 font-medium text-slate-900">{c.name}{c.source === 'api' && <span className="ml-1.5 text-[10px] text-slate-400" title="Synced from a connected app">synced</span>}</td>
+                      <td className="px-4 py-2 font-medium text-slate-900"><Link to={`/customers/${c.id}`} className="hover:underline hover:text-sky-700">{c.name}</Link>{c.source === 'api' && <span className="ml-1.5 text-[10px] text-slate-400" title="Synced from a connected app">synced</span>}</td>
                       <td className="px-4 py-2 text-slate-700">{c.email ?? '—'}</td>
                       <td className="px-4 py-2 text-slate-700 hidden md:table-cell">{c.phone ?? ''}</td>
                       <td className="px-4 py-2 hidden sm:table-cell">

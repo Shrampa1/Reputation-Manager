@@ -26,6 +26,19 @@ const SeoPage = page('SeoPage', () => import('@/pages/SeoPage'));
 const SocialPage = page('SocialPage', () => import('@/pages/SocialPage'));
 const LeadsPage = page('LeadsPage', () => import('@/pages/LeadsPage'));
 const BookingsPage = page('BookingsPage', () => import('@/pages/BookingsPage'));
+const CustomerPage = page('CustomerPage', () => import('@/pages/CustomerPage'));
+const DealsPage = page('DealsPage', () => import('@/pages/DealsPage'));
+const InvoicesPage = page('InvoicesPage', () => import('@/pages/InvoicesPage'));
+const InvoiceEditorPage = page('InvoiceEditorPage', () => import('@/pages/InvoiceEditorPage'));
+const PublicInvoicePage = page('PublicInvoicePage', () => import('@/pages/PublicInvoicePage'));
+const WorkflowsPage = page('WorkflowsPage', () => import('@/pages/WorkflowsPage'));
+const WorkflowEditorPage = page('WorkflowEditorPage', () => import('@/pages/WorkflowEditorPage'));
+const WhatsAppPage = page('WhatsAppPage', () => import('@/pages/WhatsAppPage'));
+const ReviewSitesPage = page('ReviewSitesPage', () => import('@/pages/ReviewSitesPage'));
+const TestimonialsPage = page('TestimonialsPage', () => import('@/pages/TestimonialsPage'));
+const RecordTestimonialPage = page('RecordTestimonialPage', () => import('@/pages/RecordTestimonialPage'));
+const TestimonialWallPage = page('TestimonialWallPage', () => import('@/pages/TestimonialWallPage'));
+const AgencyInvoicesPage = page('AgencyInvoicesPage', () => import('@/pages/AgencyInvoicesPage'));
 const PublicBookingPage = page('PublicBookingPage', () => import('@/pages/PublicBookingPage'));
 const ManageBookingPage = page('ManageBookingPage', () => import('@/pages/ManageBookingPage'));
 const IntegrationsPage = page('IntegrationsPage', () => import('@/pages/IntegrationsPage'));
@@ -94,6 +107,16 @@ function AppRoutes() {
       <Route path="/social" element={<SocialPage />} />
       <Route path="/leads" element={<LeadsPage />} />
       <Route path="/bookings" element={<BookingsPage />} />
+      <Route path="/customers/:id" element={<AdminRoute permission="leads.manage"><CustomerPage /></AdminRoute>} />
+      <Route path="/deals" element={<AdminRoute permission="leads.manage"><DealsPage /></AdminRoute>} />
+      <Route path="/invoices" element={<AdminRoute permission="invoices.manage"><InvoicesPage /></AdminRoute>} />
+      <Route path="/invoices/:id" element={<AdminRoute permission="invoices.manage"><InvoiceEditorPage /></AdminRoute>} />
+      <Route path="/workflows" element={<AdminRoute permission="integrations.manage"><WorkflowsPage /></AdminRoute>} />
+      <Route path="/workflows/:id" element={<AdminRoute permission="integrations.manage"><WorkflowEditorPage /></AdminRoute>} />
+      <Route path="/whatsapp" element={<WhatsAppPage />} />
+      <Route path="/review-sites" element={<ReviewSitesPage />} />
+      <Route path="/testimonials" element={<TestimonialsPage />} />
+      <Route path="/agency-invoices" element={<AgencyInvoicesPage />} />
       <Route path="/forms" element={<LeadFormsPage />} />
       <Route path="/forms/:id" element={<LeadFormEditorPage />} />
       <Route path="/funnels" element={<FunnelsPage />} />
@@ -166,10 +189,13 @@ function App() {
     return (
       <Suspense fallback={<PageLoading />}>
         <SiteContext.Provider value={host.site}>
-          {/* Booking pages work on every connected domain (funnels embed them) */}
+          {/* Booking, invoice and testimonial pages work on every connected domain (funnels embed them) */}
           <Routes>
             <Route path="/book/m/:token" element={<ManageBookingPage />} />
             <Route path="/book/:key" element={<PublicBookingPage />} />
+            <Route path="/i/:token" element={<PublicInvoicePage />} />
+            <Route path="/t/w/:key" element={<TestimonialWallPage />} />
+            <Route path="/t/:key" element={<RecordTestimonialPage />} />
             <Route path="*" element={<SitePage site={host.site} />} />
           </Routes>
         </SiteContext.Provider>
@@ -200,7 +226,12 @@ function App() {
       {/* Public: customer surveys (from the email, or the survey's public link / QR code) */}
       <Route path="/nps/:token" element={<PublicSurveyPage />} />
       <Route path="/nps/l/:key" element={<PublicSurveyPage mode="link" />} />
-      {/* Public: unsubscribe from campaigns (c) and surveys (s) */}
+      {/* Public: an invoice's payment page */}
+      <Route path="/i/:token" element={<PublicInvoicePage />} />
+      {/* Public: record a video testimonial, and the wall of approved ones (?embed=1 for websites) */}
+      <Route path="/t/w/:key" element={<TestimonialWallPage />} />
+      <Route path="/t/:key" element={<RecordTestimonialPage />} />
+      {/* Public: unsubscribe from campaigns (c), surveys (s) and workflow emails (w) */}
       <Route path="/u/:kind/:token" element={<UnsubscribePage />} />
       {/* Public: a business's help centre (Live chat knowledge base) */}
       <Route path="/help/:key" element={<HelpCenterPage />} />

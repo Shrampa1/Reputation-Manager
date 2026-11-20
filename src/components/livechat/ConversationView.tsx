@@ -24,7 +24,7 @@ import {
   type LiveMessage,
 } from '@/lib/liveChat';
 import { startOutbound, useCall } from '@/lib/calls';
-import { assistConversation, channelLabel, flushChannelOutbox } from '@/lib/aiAgent';
+import { assistConversation, channelLabel, flushChannelOutbox, flushWhatsAppOutbox } from '@/lib/aiAgent';
 import { ChannelIcon } from '@/components/livechat/ChannelIcon';
 import type { TeamMember } from '@/types';
 
@@ -62,7 +62,7 @@ export function ConversationView({ orgId, businessName, callsOn, convo, team, ca
   const [summary, setSummary] = useState<string | null>(null);
   // Messenger / Instagram replies go out through the outbox: send them straight away
   const social = convo.channel === 'messenger' || convo.channel === 'instagram';
-  const deliver = () => { if (social) flushChannelOutbox(); };
+  const deliver = () => { if (social) flushChannelOutbox(); else if (convo.channel === 'whatsapp') flushWhatsAppOutbox(); };
 
   const assist = async (kind: 'summary' | 'reply') => {
     setAssisting(kind);

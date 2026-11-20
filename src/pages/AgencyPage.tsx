@@ -5,6 +5,7 @@ import { useLocationContext } from '@/context/LocationContext';
 import { Logo } from '@/components/Logo';
 import { SnapshotsPanel } from '@/components/agency/SnapshotsPanel';
 import { AgencyHealthPanel } from '@/components/agency/AgencyHealthPanel';
+import { AgencyBillingPanel } from '@/components/agency/AgencyBillingPanel';
 import { relativeTime } from '@/lib/activity';
 import { SLUG_RE, portalUrl, saveAgency, setBusinessInPortal, slugify, uploadAgencyLogo, useAgency, type Agency, type AgencyClientRow } from '@/lib/agency';
 
@@ -75,6 +76,8 @@ export function AgencyPage() {
       <AgencyHealthPanel />
 
       <SnapshotsPanel />
+
+      {agency && <AgencyBillingPanel agencyId={agency.id} rows={rows} />}
 
       <ClientBusinesses
         rows={rows}

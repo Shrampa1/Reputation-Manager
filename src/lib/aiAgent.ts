@@ -4,7 +4,7 @@ import { callFunction } from '@/lib/functions';
 import { useLocationContext } from '@/context/LocationContext';
 
 /** Conversation AI hub (Live chat W5, migration 042): one AI agent for every channel. */
-export type AgentChannel = 'web_chat' | 'messenger' | 'instagram';
+export type AgentChannel = 'web_chat' | 'messenger' | 'instagram' | 'whatsapp';
 export interface AgentConfig {
   name?: string;
   tone?: 'friendly' | 'professional' | 'casual';
@@ -14,13 +14,14 @@ export interface AgentConfig {
   /** "Summarize" and "Suggest a reply" for the team in the Inbox */
   assist?: boolean;
 }
-export const DEFAULT_AGENT: AgentConfig = { name: '', tone: 'friendly', instructions: '', channels: { web_chat: true, messenger: false, instagram: false }, assist: true };
+export const DEFAULT_AGENT: AgentConfig = { name: '', tone: 'friendly', instructions: '', channels: { web_chat: true, messenger: false, instagram: false, whatsapp: false }, assist: true };
 export const MAX_INSTRUCTIONS = 2000;
 
 export const CHANNELS: { id: AgentChannel; label: string }[] = [
   { id: 'web_chat', label: 'Website chat' },
   { id: 'messenger', label: 'Facebook Messenger' },
   { id: 'instagram', label: 'Instagram Direct' },
+  { id: 'whatsapp', label: 'WhatsApp' },
 ];
 export const channelLabel = (c: string) => CHANNELS.find((x) => x.id === c)?.label ?? (c === 'web_call' ? 'Web call' : c);
 
@@ -75,6 +76,8 @@ export const fetchMetaStatus = () => callFunction<MetaStatus>('meta-inbox', { ac
 export const connectMetaMessages = () => callFunction<MetaStatus>('meta-inbox', { action: 'connect' });
 /** Sends queued team replies to Messenger/Instagram right away (a timer also does it every minute). */
 export const flushChannelOutbox = () => callFunction<{ sent: number; failed: number }>('meta-inbox', { action: 'flush' }).catch(() => null);
+/** WhatsApp team replies (E3) go out through their own outbox */
+export const flushWhatsAppOutbox = () => callFunction<{ sent: number; failed: number }>('whatsapp', { action: 'flush' }).catch(() => null);
 
 // ---------- the team's AI assistant ----------
 export const assistConversation = (conversationId: string, kind: 'summary' | 'reply') =>

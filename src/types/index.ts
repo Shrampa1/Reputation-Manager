@@ -1,7 +1,7 @@
 // ===== Database-aligned types =====
 
 // Reviews — DB enum: review_platform (google, facebook, trustpilot, custom)
-export type ReviewPlatform = 'google' | 'facebook' | 'trustpilot' | 'custom';
+export type ReviewPlatform = 'google' | 'facebook' | 'trustpilot' | 'yelp' | 'tripadvisor' | 'custom';
 export type ReviewPlatformFilter = 'all' | ReviewPlatform;
 
 export interface Review {
@@ -152,7 +152,9 @@ export type IntegrationProvider =
   | 'tiktok_shop'
   | 'multistore'
   | 'square'
-  | 'google_calendar';
+  | 'google_calendar'
+  | 'stripe'
+  | 'whatsapp';
 export type IntegrationStatus = 'connected' | 'error' | 'disconnected';
 
 export interface Integration {

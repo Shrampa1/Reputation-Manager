@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, Bot, CheckCircle2, Copy, Facebook, Globe, Instagram, Loader2, Phone, Save, Sparkles } from 'lucide-react';
+import { AlertCircle, Bot, CheckCircle2, Copy, Facebook, Globe, Instagram, Loader2, Phone, Save, Sparkles, MessageCircle } from 'lucide-react';
 import { useLocationContext } from '@/context/LocationContext';
 import { CHANNELS, DEFAULT_AGENT, MAX_INSTRUCTIONS, connectMetaMessages, fetchMetaStatus, useAiAgent, type AgentChannel, type AgentConfig, type MetaStatus } from '@/lib/aiAgent';
 import { LiveChatHeader } from '@/components/livechat/LiveChatHeader';
 import { useChatScope } from '@/lib/chatScope';
 
-const CHANNEL_ICONS: Record<AgentChannel, typeof Globe> = { web_chat: Globe, messenger: Facebook, instagram: Instagram };
+const CHANNEL_ICONS: Record<AgentChannel, typeof Globe> = { web_chat: Globe, messenger: Facebook, instagram: Instagram, whatsapp: MessageCircle };
 
 /**
  * W5: the Conversation AI (name, tone, instructions, knowledge). The main widget's agent also answers

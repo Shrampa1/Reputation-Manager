@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Star, MapPin, CalendarDays, Inbox, Megaphone, LogOut, Plug, UserCog, Users, History, CreditCard, ShieldCheck, KeyRound, Briefcase,
   FileText, Workflow, Target, MessageSquareText, ClipboardCheck, MapPinned, Crosshair, ListChecks, FileBarChart, MessagesSquare, ClipboardList, Gauge,
-  BookUser, Mail, ChevronDown, Filter, Globe, CalendarCheck,
+  BookUser, Mail, ChevronDown, Filter, Globe, CalendarCheck, KanbanSquare, Receipt, MessageCircle, Video, Building, GitBranch,
 } from 'lucide-react';
 import { useBranding } from '@/hooks/useBranding';
 import type { Permission } from '@/lib/permissions';
@@ -24,6 +24,8 @@ type NavItem = {
   ownerOnly?: boolean;
   /** Agency plan (or super admin) only */
   agency?: boolean;
+  /** Only in a business that's in an agency's client portal */
+  agencyClient?: boolean;
   superAdmin?: boolean;
 };
 
@@ -41,6 +43,8 @@ const sections: { id: string; label: string; items: NavItem[] }[] = [
     label: 'Reputation',
     items: [
       { label: 'Reviews', path: '/reviews', icon: Star, client: true },
+      { label: 'Review sites', path: '/review-sites', icon: Building },
+      { label: 'Video testimonials', path: '/testimonials', icon: Video },
       { label: 'Surveys', path: '/surveys', icon: Gauge },
       { label: 'Reply templates', path: '/templates', icon: MessageSquareText, permission: 'reviews.reply' },
     ],
@@ -60,8 +64,11 @@ const sections: { id: string; label: string; items: NavItem[] }[] = [
     label: 'Leads & customers',
     items: [
       { label: 'Leads', path: '/leads', icon: Inbox },
+      { label: 'Deals', path: '/deals', icon: KanbanSquare, permission: 'leads.manage' },
       { label: 'Bookings', path: '/bookings', icon: CalendarCheck },
+      { label: 'Invoices', path: '/invoices', icon: Receipt, permission: 'invoices.manage' },
       { label: 'Live chat', path: '/chat', icon: MessagesSquare },
+      { label: 'WhatsApp', path: '/whatsapp', icon: MessageCircle },
       { label: 'Lead forms', path: '/forms', icon: ClipboardList },
       { label: 'Contacts', path: '/contacts', icon: BookUser, permission: 'reviews.request' },
     ],
@@ -90,6 +97,7 @@ const sections: { id: string; label: string; items: NavItem[] }[] = [
     id: 'automation',
     label: 'Automation',
     items: [
+      { label: 'Workflows', path: '/workflows', icon: GitBranch, permission: 'integrations.manage' },
       { label: 'Automations', path: '/automations', icon: Workflow, permission: 'integrations.manage' },
       { label: 'Integrations', path: '/integrations', icon: Plug, permission: 'integrations.manage' },
     ],
@@ -102,6 +110,7 @@ const sections: { id: string; label: string; items: NavItem[] }[] = [
       { label: 'Role access', path: '/access', icon: KeyRound, ownerOnly: true },
       { label: 'Activity', path: '/activity', icon: History, permission: 'activity.view' },
       { label: 'Plan & billing', path: '/billing', icon: CreditCard, permission: 'billing.manage' },
+      { label: 'Agency invoices', path: '/agency-invoices', icon: Receipt, client: true, agencyClient: true },
       { label: 'Profile & Settings', path: '/settings', icon: UserCog, client: true },
       { label: 'Super admin', path: '/admin', icon: ShieldCheck, superAdmin: true },
     ],
@@ -121,7 +130,7 @@ const isOn = (pathname: string, path: string) => (path === '/' ? pathname === '/
 
 export function Sidebar() {
   const { user, signOut } = useAuth();
-  const { organization, can, isOwnerLike, isPlatformAdmin, isClient, hasAgencyPlan } = useLocationContext();
+  const { organization, can, isOwnerLike, isPlatformAdmin, isClient, hasAgencyPlan, branding: portal } = useLocationContext();
   const branding = useBranding();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -143,6 +152,7 @@ export function Sidebar() {
   };
 
   const visible = (item: NavItem) => {
+    if (item.agencyClient && !portal) return false;
     if (isClient) return Boolean(item.client);
     if (item.superAdmin) return isPlatformAdmin;
     if (item.agency) return hasAgencyPlan || isPlatformAdmin;

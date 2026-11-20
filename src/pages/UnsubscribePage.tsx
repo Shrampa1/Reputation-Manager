@@ -3,11 +3,12 @@ import { useParams } from 'react-router-dom';
 import { CheckCircle2, Loader2, MailX } from 'lucide-react';
 import { campaignApi } from '@/lib/campaigns';
 import { surveyApi } from '@/lib/surveys';
+import { workflowsApi } from '@/lib/workflows';
 
-/** Public: /u/c/<token> (email campaigns) and /u/s/<token> (surveys). */
+/** Public: /u/c/<token> (email campaigns), /u/s/<token> (surveys) and /u/w/<token> (workflow emails). */
 export function UnsubscribePage() {
   const { kind = '', token = '' } = useParams();
-  const api = kind === 's' ? surveyApi() : campaignApi();
+  const api = kind === 's' ? surveyApi() : kind === 'w' ? workflowsApi() : campaignApi();
   const [info, setInfo] = useState<{ business: string; email: string | null; unsubscribed: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -22,7 +23,7 @@ export function UnsubscribePage() {
   };
 
   useEffect(() => {
-    if (isTest || !['c', 's'].includes(kind)) return;
+    if (isTest || !['c', 's', 'w'].includes(kind)) return;
     call('unsubscribe_info').then(setInfo).catch((e) => setError(e instanceof Error ? e.message : 'This link isn’t valid.'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kind, token]);
