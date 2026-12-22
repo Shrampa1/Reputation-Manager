@@ -4,6 +4,7 @@ import { Check, ChevronRight, Rocket, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useLocationContext } from '@/context/LocationContext';
 import type { Integration } from '@/types';
+import { OnboardingChecklist } from '@/components/OnboardingChecklist';
 
 interface Step {
   key: string;
@@ -67,7 +68,8 @@ export function GettingStarted({ integrations }: { integrations: Integration[] }
   ];
   const required = steps.filter((s) => !s.optional);
   const doneCount = required.filter((s) => s.done).length;
-  if (doneCount === required.length) return null;
+  // basics done: the next set of steps (team, chat, booking, forms, invoices)
+  if (doneCount === required.length) return <OnboardingChecklist />;
 
   const hide = () => {
     setHidden(true);

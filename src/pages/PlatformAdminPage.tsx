@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { Loader2, LogIn, LogOut, Search, ShieldCheck } from 'lucide-react';
 import { useLocationContext } from '@/context/LocationContext';
 import { callFunction } from '@/lib/functions';
+import { ErrorLogPanel } from '@/components/admin/ErrorLogPanel';
 
 interface AdminBusiness {
   id: string;
@@ -170,6 +171,8 @@ export function PlatformAdminPage() {
           </table>
         </div>
       )}
+
+      <ErrorLogPanel businessName={(id) => rows?.find((r) => r.id === id)?.name} />
     </div>
   );
 }

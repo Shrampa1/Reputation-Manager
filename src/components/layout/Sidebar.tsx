@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Star, MapPin, CalendarDays, Inbox, Megaphone, LogOut, Plug, UserCog, Users, History, CreditCard, ShieldCheck, KeyRound, Briefcase,
   FileText, Workflow, Target, MessageSquareText, ClipboardCheck, MapPinned, Crosshair, ListChecks, FileBarChart, MessagesSquare, ClipboardList, Gauge,
-  BookUser, Mail, ChevronDown, Filter, Globe, CalendarCheck, KanbanSquare, Receipt, MessageCircle, Video, Building, GitBranch,
+  BookUser, Mail, ChevronDown, Filter, Globe, CalendarCheck, KanbanSquare, Receipt, MessageCircle, Video, Building, GitBranch, FileSignature, TrendingUp, X,
 } from 'lucide-react';
 import { useBranding } from '@/hooks/useBranding';
 import type { Permission } from '@/lib/permissions';
@@ -13,6 +14,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useLocationContext } from '@/context/LocationContext';
 import { displayName, getInitials } from '@/lib/user';
 import { useChatBadge } from '@/lib/liveChat';
+import { NotificationBell } from '@/components/NotificationBell';
 
 type NavItem = {
   label: string;
@@ -66,7 +68,9 @@ const sections: { id: string; label: string; items: NavItem[] }[] = [
       { label: 'Leads', path: '/leads', icon: Inbox },
       { label: 'Deals', path: '/deals', icon: KanbanSquare, permission: 'leads.manage' },
       { label: 'Bookings', path: '/bookings', icon: CalendarCheck },
+      { label: 'Quotes', path: '/quotes', icon: FileSignature, permission: 'invoices.manage' },
       { label: 'Invoices', path: '/invoices', icon: Receipt, permission: 'invoices.manage' },
+      { label: 'Revenue', path: '/revenue', icon: TrendingUp, permission: 'invoices.manage' },
       { label: 'Live chat', path: '/chat', icon: MessagesSquare },
       { label: 'WhatsApp', path: '/whatsapp', icon: MessageCircle },
       { label: 'Lead forms', path: '/forms', icon: ClipboardList },
@@ -128,10 +132,10 @@ const readCollapsed = (): string[] => {
 };
 const isOn = (pathname: string, path: string) => (path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`));
 
-export function Sidebar() {
+/** The business switcher, menu and account row: in the sidebar, and in the phone menu. */
+function MenuContent() {
   const { user, signOut } = useAuth();
   const { organization, can, isOwnerLike, isPlatformAdmin, isClient, hasAgencyPlan, branding: portal } = useLocationContext();
-  const branding = useBranding();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const chatWaiting = useChatBadge();
@@ -178,11 +182,7 @@ export function Sidebar() {
   );
 
   return (
-    <aside className="hidden lg:flex flex-col w-64 shrink-0 h-screen sticky top-0 border-r border-slate-200/80 bg-white">
-      <Link to="/" className="flex items-center px-5 h-16 border-b border-slate-200/80 text-sm">
-        <Logo branding={branding} />
-      </Link>
-
+    <>
       <BusinessSwitcher />
 
       <nav className="flex-1 px-3 py-3 overflow-y-auto" aria-label="Main">
@@ -245,11 +245,65 @@ export function Sidebar() {
             onClick={handleSignOut}
             className="flex items-center justify-center w-8 h-8 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-colors"
             title="Sign out"
+            aria-label="Sign out"
           >
             <LogOut className="w-4 h-4" />
           </button>
         </div>
       </div>
+    </>
+  );
+}
+
+export function Sidebar() {
+  const branding = useBranding();
+  return (
+    <aside className="hidden lg:flex flex-col w-64 shrink-0 h-screen sticky top-0 z-30 border-r border-slate-200/80 bg-white">
+      <div className="flex items-center gap-2 pl-5 pr-3 h-16 border-b border-slate-200/80">
+        <Link to="/" className="flex items-center flex-1 min-w-0 text-sm">
+          <Logo branding={branding} />
+        </Link>
+        <NotificationBell />
+      </div>
+      <MenuContent />
     </aside>
+  );
+}
+
+/** The same menu on phones and tablets, opened from the header. Closes when a page is chosen. */
+export function MobileMenu({ onClose }: { onClose: () => void }) {
+  const { pathname } = useLocation();
+  const openedAt = useRef(pathname);
+  const closeButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (pathname !== openedAt.current) onClose();
+  }, [pathname, onClose]);
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    closeButton.current?.focus();
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', esc);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', esc);
+      document.body.style.overflow = '';
+      before?.focus();
+    };
+  }, [onClose]);
+
+  // on <body>: the header's blur would otherwise trap a fixed panel inside it
+  return createPortal(
+    <div className="lg:hidden fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Menu">
+      <div className="absolute inset-0 bg-slate-900/40" onClick={onClose} aria-hidden="true" />
+      <div className="absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-white shadow-xl flex flex-col pb-[env(safe-area-inset-bottom)]">
+        <div className="flex items-center justify-between pl-5 pr-3 h-14 border-b border-slate-200/80">
+          <p className="text-sm font-semibold text-slate-900">Menu</p>
+          <button ref={closeButton} type="button" onClick={onClose} aria-label="Close menu" className="flex items-center justify-center w-9 h-9 rounded-lg text-slate-500 hover:bg-slate-100"><X className="w-5 h-5" /></button>
+        </div>
+        <MenuContent />
+      </div>
+    </div>,
+    document.body,
   );
 }

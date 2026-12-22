@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { BottomNav, MobileHeader } from '@/components/layout/BottomNav';
@@ -16,6 +16,10 @@ import { BrandingEffect } from '@/hooks/useBranding';
 import { LiveChatWatcher } from '@/components/livechat/LiveChatWatcher';
 import { CallManager } from '@/components/livechat/CallManager';
 import { SiteContext, useHostSite, type SiteRoute } from '@/lib/site';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { installErrorReporting } from '@/lib/errorReport';
+
+installErrorReporting();
 
 // Pages are split into their own files and downloaded when first opened
 const page = <K extends string, P extends object>(name: K, load: () => Promise<Record<K, React.ComponentType<P>>>) =>
@@ -39,6 +43,12 @@ const TestimonialsPage = page('TestimonialsPage', () => import('@/pages/Testimon
 const RecordTestimonialPage = page('RecordTestimonialPage', () => import('@/pages/RecordTestimonialPage'));
 const TestimonialWallPage = page('TestimonialWallPage', () => import('@/pages/TestimonialWallPage'));
 const AgencyInvoicesPage = page('AgencyInvoicesPage', () => import('@/pages/AgencyInvoicesPage'));
+const QuotesPage = page('QuotesPage', () => import('@/pages/QuotesPage'));
+const QuoteEditorPage = page('QuoteEditorPage', () => import('@/pages/QuoteEditorPage'));
+const PublicQuotePage = page('PublicQuotePage', () => import('@/pages/PublicQuotePage'));
+const RevenuePage = page('RevenuePage', () => import('@/pages/RevenuePage'));
+const CustomerPortalPage = page('CustomerPortalPage', () => import('@/pages/CustomerPortalPage'));
+const PortalRequestPage = page('PortalRequestPage', () => import('@/pages/CustomerPortalPage'));
 const PublicBookingPage = page('PublicBookingPage', () => import('@/pages/PublicBookingPage'));
 const ManageBookingPage = page('ManageBookingPage', () => import('@/pages/ManageBookingPage'));
 const IntegrationsPage = page('IntegrationsPage', () => import('@/pages/IntegrationsPage'));
@@ -111,6 +121,9 @@ function AppRoutes() {
       <Route path="/deals" element={<AdminRoute permission="leads.manage"><DealsPage /></AdminRoute>} />
       <Route path="/invoices" element={<AdminRoute permission="invoices.manage"><InvoicesPage /></AdminRoute>} />
       <Route path="/invoices/:id" element={<AdminRoute permission="invoices.manage"><InvoiceEditorPage /></AdminRoute>} />
+      <Route path="/quotes" element={<AdminRoute permission="invoices.manage"><QuotesPage /></AdminRoute>} />
+      <Route path="/quotes/:id" element={<AdminRoute permission="invoices.manage"><QuoteEditorPage /></AdminRoute>} />
+      <Route path="/revenue" element={<AdminRoute permission="invoices.manage"><RevenuePage /></AdminRoute>} />
       <Route path="/workflows" element={<AdminRoute permission="integrations.manage"><WorkflowsPage /></AdminRoute>} />
       <Route path="/workflows/:id" element={<AdminRoute permission="integrations.manage"><WorkflowEditorPage /></AdminRoute>} />
       <Route path="/whatsapp" element={<WhatsAppPage />} />
@@ -156,6 +169,12 @@ function AppRoutes() {
   );
 }
 
+/** A crashed page shows a message (and is reported) instead of a blank screen; moving on clears it. */
+function RoutedBoundary({ children }: { children: React.ReactNode }) {
+  const { pathname } = useLocation();
+  return <ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary>;
+}
+
 /** A short page for connected domains with nothing to show (yet). */
 function DomainMessage({ title, text }: { title: string; text: string }) {
   return (
@@ -194,6 +213,9 @@ function App() {
             <Route path="/book/m/:token" element={<ManageBookingPage />} />
             <Route path="/book/:key" element={<PublicBookingPage />} />
             <Route path="/i/:token" element={<PublicInvoicePage />} />
+            <Route path="/quote/:token" element={<PublicQuotePage />} />
+            <Route path="/my/b/:key" element={<PortalRequestPage />} />
+            <Route path="/my/:token" element={<CustomerPortalPage />} />
             <Route path="/t/w/:key" element={<TestimonialWallPage />} />
             <Route path="/t/:key" element={<RecordTestimonialPage />} />
             <Route path="*" element={<SitePage site={host.site} />} />
@@ -226,8 +248,12 @@ function App() {
       {/* Public: customer surveys (from the email, or the survey's public link / QR code) */}
       <Route path="/nps/:token" element={<PublicSurveyPage />} />
       <Route path="/nps/l/:key" element={<PublicSurveyPage mode="link" />} />
-      {/* Public: an invoice's payment page */}
+      {/* Public: an invoice's payment page, and a quote to accept */}
       <Route path="/i/:token" element={<PublicInvoicePage />} />
+      <Route path="/quote/:token" element={<PublicQuotePage />} />
+      {/* Public: a customer's own page (bookings, quotes, invoices), and "email me my link" */}
+      <Route path="/my/b/:key" element={<PortalRequestPage />} />
+      <Route path="/my/:token" element={<CustomerPortalPage />} />
       {/* Public: record a video testimonial, and the wall of approved ones (?embed=1 for websites) */}
       <Route path="/t/w/:key" element={<TestimonialWallPage />} />
       <Route path="/t/:key" element={<RecordTestimonialPage />} />
@@ -291,7 +317,7 @@ function App() {
                 <div className="flex-1 min-w-0 flex flex-col">
                   <MobileHeader />
                   <main className="flex-1 px-4 sm:px-6 lg:px-8 py-5 pb-24 lg:pb-8 max-w-7xl mx-auto w-full">
-                    <AppRoutes />
+                    <RoutedBoundary><AppRoutes /></RoutedBoundary>
                   </main>
                 </div>
                 <BottomNav />

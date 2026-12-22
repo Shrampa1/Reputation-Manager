@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { saveCustomer, useCustomer, type TimelineKind } from '@/lib/customers';
 import { relativeTime } from '@/lib/activity';
+import { PortalLinkCard } from '@/components/customers/PortalPanels';
 
 const ICON: Record<TimelineKind, typeof Star> = {
   lead: Inbox, booking: CalendarCheck, review_request: Star, chat: MessagesSquare, survey: Star, campaign: Send,
@@ -58,6 +59,7 @@ export function CustomerPage() {
         </div>
         <div className="flex gap-2">
           <Link to={`/deals?new=1&contact=${customer.id}`} className="btn-secondary text-sm"><Briefcase className="w-4 h-4" /> New deal</Link>
+          <Link to={`/quotes/new?contact=${customer.id}`} className="btn-secondary text-sm"><FileText className="w-4 h-4" /> New quote</Link>
           <Link to={`/invoices/new?contact=${customer.id}`} className="btn-secondary text-sm"><FileText className="w-4 h-4" /> New invoice</Link>
         </div>
       </div>
@@ -88,6 +90,7 @@ export function CustomerPage() {
           )}
         </section>
 
+        <div className="space-y-5">
         <form onSubmit={save} className="card p-5 space-y-3">
           <h2 className="text-base font-semibold text-slate-900">Details</h2>
           {(['name', 'email', 'phone', 'company'] as const).map((k) => (
@@ -109,6 +112,8 @@ export function CustomerPage() {
             {msg && <span className="text-xs text-slate-500">{msg}</span>}
           </div>
         </form>
+        <PortalLinkCard contactId={customer.id} email={customer.email} />
+        </div>
       </div>
     </div>
   );

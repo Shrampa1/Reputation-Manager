@@ -170,6 +170,7 @@ function DealModal({ deal, stages, currency, locationId, onClose, onSaved }: {
         <div className="flex items-center gap-2">
           <button type="submit" className="btn-primary text-sm" disabled={busy}>{busy && <Loader2 className="w-4 h-4 animate-spin" />} Save</button>
           <button type="button" className="btn-secondary text-sm" onClick={onClose}>Cancel</button>
+          {deal.id && <Link to={`/quotes/new?deal=${deal.id}${f.contact_id ? `&contact=${f.contact_id}` : ''}`} className="text-sm text-sky-600 hover:underline">Send a quote</Link>}
           {deal.id && <Link to={`/invoices/new?deal=${deal.id}${f.contact_id ? `&contact=${f.contact_id}` : ''}`} className="text-sm text-sky-600 hover:underline">Make an invoice</Link>}
           {deal.id && (
             <button type="button" className="ml-auto text-sm text-rose-600 hover:underline inline-flex items-center gap-1"

@@ -1,10 +1,13 @@
-import { NavLink, useNavigate } from 'react-router-dom';
-import { Briefcase, ClipboardCheck, LayoutDashboard, Star, MapPin, CalendarDays, Inbox, LogOut, Megaphone, Plug, Target, Workflow } from 'lucide-react';
+import { useCallback, useState } from 'react';
+import { NavLink } from 'react-router-dom';
+import { ClipboardCheck, LayoutDashboard, Star, MapPin, CalendarDays, Inbox, Menu } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { useAuth } from '@/context/AuthContext';
 import { getInitials } from '@/lib/user';
 import { useBranding } from '@/hooks/useBranding';
 import { useLocationContext } from '@/context/LocationContext';
+import { NotificationBell } from '@/components/NotificationBell';
+import { MobileMenu } from '@/components/layout/Sidebar';
 
 const navItems = [
   { label: 'Home', path: '/', icon: LayoutDashboard },
@@ -48,109 +51,33 @@ export function BottomNav() {
 }
 
 export function MobileHeader() {
-  const { user, signOut } = useAuth();
-  const { can, isClient, hasAgencyPlan, isPlatformAdmin } = useLocationContext();
+  const { user } = useAuth();
   const branding = useBranding();
-  const navigate = useNavigate();
-
-  const handleSignOut = async () => {
-    await signOut();
-    navigate('/login');
-  };
+  const [menu, setMenu] = useState(false);
+  const close = useCallback(() => setMenu(false), []);
 
   return (
-    <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 h-14 bg-white/90 backdrop-blur-lg border-b border-slate-200/80">
-      <Logo className="text-sm" markClassName="w-8 h-8" branding={branding} />
-      <div className="flex items-center gap-2">
-        {!isClient && (hasAgencyPlan || isPlatformAdmin) && (
-        <NavLink
-          to="/agency"
-          title="Agency"
-          aria-label="Agency"
-          className={({ isActive }) =>
-            `flex items-center justify-center w-8 h-8 rounded-lg transition-colors ${
-              isActive ? 'bg-sky-50 text-sky-600' : 'text-slate-400 hover:text-slate-600'
-            }`
-          }
-        >
-          <Briefcase className="w-4 h-4" />
-        </NavLink>
-        )}
-        {can('ads.view') && !isClient && (
-        <NavLink
-          to="/ads"
-          title="Ads"
-          aria-label="Ads"
-          className={({ isActive }) =>
-            `flex items-center justify-center w-8 h-8 rounded-lg transition-colors ${
-              isActive ? 'bg-sky-50 text-sky-600' : 'text-slate-400 hover:text-slate-600'
-            }`
-          }
-        >
-          <Megaphone className="w-4 h-4" />
-        </NavLink>
-        )}
-        {can('integrations.manage') && (
-        <NavLink
-          to="/integrations"
-          title="Integrations"
-          aria-label="Integrations"
-          className={({ isActive }) =>
-            `flex items-center justify-center w-8 h-8 rounded-lg transition-colors ${
-              isActive ? 'bg-sky-50 text-sky-600' : 'text-slate-400 hover:text-slate-600'
-            }`
-          }
-        >
-          <Plug className="w-4 h-4" />
-        </NavLink>
-        )}
-        {can('prospects.manage') && (
-        <NavLink
-          to="/prospects"
-          title="Prospect audits"
-          aria-label="Prospect audits"
-          className={({ isActive }) =>
-            `flex items-center justify-center w-8 h-8 rounded-lg transition-colors ${
-              isActive ? 'bg-sky-50 text-sky-600' : 'text-slate-400 hover:text-slate-600'
-            }`
-          }
-        >
-          <Target className="w-4 h-4" />
-        </NavLink>
-        )}
-        {can('integrations.manage') && (
-        <NavLink
-          to="/automations"
-          title="Automations"
-          aria-label="Automations"
-          className={({ isActive }) =>
-            `flex items-center justify-center w-8 h-8 rounded-lg transition-colors ${
-              isActive ? 'bg-sky-50 text-sky-600' : 'text-slate-400 hover:text-slate-600'
-            }`
-          }
-        >
-          <Workflow className="w-4 h-4" />
-        </NavLink>
-        )}
-        <NavLink
-          to="/settings"
-          title="Profile & Settings"
-          aria-label="Profile & Settings"
-          className={({ isActive }) =>
-            `flex items-center justify-center w-8 h-8 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 text-white text-xs font-semibold ${
-              isActive ? 'ring-2 ring-sky-400 ring-offset-1' : ''
-            }`
-          }
-        >
-          {getInitials(user)}
-        </NavLink>
-        <button
-          onClick={handleSignOut}
-          className="flex items-center justify-center w-8 h-8 rounded-lg text-slate-400 hover:text-rose-500 transition-colors"
-        >
-          <LogOut className="w-4 h-4" />
-        </button>
-      </div>
+    <header className="lg:hidden sticky top-0 z-30 flex items-center gap-2 px-3 h-14 bg-white/90 backdrop-blur-lg border-b border-slate-200/80">
+      <button type="button" onClick={() => setMenu(true)} aria-label="Open menu" aria-expanded={menu} className="flex items-center justify-center w-9 h-9 rounded-lg text-slate-600 hover:bg-slate-100">
+        <Menu className="w-5 h-5" />
+      </button>
+      <NavLink to="/" className="flex-1 min-w-0 flex items-center">
+        <Logo className="text-sm" markClassName="w-8 h-8" branding={branding} />
+      </NavLink>
+      <NotificationBell align="right" />
+      <NavLink
+        to="/settings"
+        title="Profile & Settings"
+        aria-label="Profile & Settings"
+        className={({ isActive }) =>
+          `flex items-center justify-center w-8 h-8 shrink-0 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 text-white text-xs font-semibold ${
+            isActive ? 'ring-2 ring-sky-400 ring-offset-1' : ''
+          }`
+        }
+      >
+        {getInitials(user)}
+      </NavLink>
+      {menu && <MobileMenu onClose={close} />}
     </header>
   );
 }

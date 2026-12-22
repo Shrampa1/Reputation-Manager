@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { PortalSettingsPanel } from '@/components/customers/PortalPanels';
 import { AlertCircle, BookUser, Download, Loader2, Pencil, Plus, Search, Trash2, Upload } from 'lucide-react';
 import { useLocationContext } from '@/context/LocationContext';
 import { cleanTags, parseContactsCsv, useContacts, type ContactRow, type ImportRow, type Suppression } from '@/lib/contacts';
@@ -139,6 +140,7 @@ export function ContactsPage() {
       )}
       {editing && <ContactModal contact={editing === 'new' ? null : editing} suppressed={editing !== 'new' && editing.email ? sup.get(editing.email) : undefined} onClose={() => setEditing(null)} onSave={save} />}
       {importing && <ImportModal onClose={() => setImporting(false)} onImport={importRows} />}
+      <PortalSettingsPanel />
     </div>
   );
 }

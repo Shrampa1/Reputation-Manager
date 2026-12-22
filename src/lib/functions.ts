@@ -1,5 +1,6 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
+import { reportError, setErrorReportOrganization } from '@/lib/errorReport';
 
 /** A failed edge function call, carrying the HTTP status and the function's JSON body. */
 export class FunctionCallError extends Error {
@@ -14,6 +15,7 @@ let activeOrganizationId: string | null = null;
 
 export function setActiveOrganizationId(id: string | null) {
   activeOrganizationId = id;
+  setErrorReportOrganization(id);
 }
 
 /**
@@ -28,6 +30,8 @@ export async function callFunction<T = unknown>(name: string, body: Record<strin
   if (error) {
     if (error instanceof FunctionsHttpError) {
       const payload = await error.context.json().catch(() => null);
+      // a server fault is worth knowing about (Super admin → Errors); 4xx are the user's own mistakes
+      if (error.context.status >= 500) reportError(`function ${name}`, payload?.error || `HTTP ${error.context.status}`, error.context.status, { action: typeof body.action === 'string' ? body.action : undefined });
       throw new FunctionCallError(payload?.error || `Request failed (${error.context.status})`, error.context.status, payload);
     }
     throw new FunctionCallError(error.message || 'Request failed', null, null);
