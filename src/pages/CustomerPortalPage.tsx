@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { CalendarCheck, CalendarPlus, ChevronRight, FileSignature, Loader2, Mail, MapPin, Phone, Receipt, Star } from 'lucide-react';
+import { CalendarCheck, CalendarPlus, Check, ChevronRight, FileSignature, Gift, Loader2, Mail, MapPin, Phone, Receipt, Share2, Star } from 'lucide-react';
 import { money } from '@/lib/deals';
+import { referralUrl, shareLink } from '@/lib/referrals';
 import { loadPortal, loadPortalBusiness, requestPortalLink, type Portal } from '@/lib/portal';
 
 const fmtDay = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -48,6 +49,8 @@ export function CustomerPortalPage() {
         </header>
         {p.bookKey && <a href={`/book/${p.bookKey}`} className="btn-primary w-full sm:w-auto"><CalendarPlus className="w-4 h-4" /> Book an appointment</a>}
 
+        {p.referral && <ReferCard referral={p.referral} business={p.business.name} />}
+
         {toPay.length > 0 && (
           <Section title="To pay">
             {toPay.map((i) => <Row key={i.token} href={`/i/${i.token}`} icon={Receipt} title={`Invoice ${i.number}`} detail={i.dueDate ? `Due ${fmtDay(i.dueDate)}` : `Sent ${fmtDay(i.date)}`} amount={money(Number(i.total), i.currency)} badge={i.status === 'overdue' ? ['Overdue', BADGE.bad] : ['To pay', BADGE.info]} />)}
@@ -85,6 +88,29 @@ export function CustomerPortalPage() {
         </footer>
       </main>
     </div>
+  );
+}
+
+/** "Refer a friend": the customer's own link, shared from their phone. */
+function ReferCard({ referral, business }: { referral: NonNullable<Portal['referral']>; business: string }) {
+  const [done, setDone] = useState<string | null>(null);
+  const url = referralUrl(referral.code);
+  const share = async () => {
+    const r = await shareLink(url, `I recommend ${business}${referral.friendOffer ? ` (you get ${referral.friendOffer})` : ''}:`);
+    setDone(r === 'copied' ? 'Link copied' : r === 'shared' ? 'Thanks for sharing!' : null);
+    setTimeout(() => setDone(null), 3000);
+  };
+  return (
+    <section className="card p-4 space-y-2 border-violet-100 bg-violet-50/40">
+      <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2"><Gift className="w-4 h-4 text-violet-600" /> Refer a friend</h2>
+      <p className="text-sm text-slate-600">
+        Share your link with friends{referral.friendOffer ? ` (they get ${referral.friendOffer})` : ''}.{referral.reward ? ` You get ${referral.reward} for each friend who becomes a customer.` : ''}
+      </p>
+      <div className="flex items-center gap-2 flex-wrap">
+        <button type="button" className="btn-primary text-sm" onClick={share}>{done ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />} {done ?? 'Share my link'}</button>
+        {referral.count > 0 && <span className="text-xs text-slate-500">{referral.count} friend{referral.count === 1 ? '' : 's'} referred so far</span>}
+      </div>
+    </section>
   );
 }
 

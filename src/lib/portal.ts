@@ -9,6 +9,8 @@ export type Portal = {
   customer: string; message: string; bookKey: string | null; timezone: string;
   business: { name: string; phone: string | null; address: string | null; website: string | null; reviewLink: string | null };
   bookings: PortalBooking[]; quotes: PortalQuote[]; invoices: PortalInvoice[];
+  /** Set when the business runs referrals (migration 062). */
+  referral?: { code: string; reward: string; friendOffer: string; count: number } | null;
 };
 export interface PortalSettings { enabled: boolean; message: string }
 

@@ -50,6 +50,9 @@ const QuotesPage = page('QuotesPage', () => import('@/pages/QuotesPage'));
 const QuoteEditorPage = page('QuoteEditorPage', () => import('@/pages/QuoteEditorPage'));
 const PublicQuotePage = page('PublicQuotePage', () => import('@/pages/PublicQuotePage'));
 const RevenuePage = page('RevenuePage', () => import('@/pages/RevenuePage'));
+const ReferralsPage = page('ReferralsPage', () => import('@/pages/ReferralsPage'));
+const PublicReferralPage = page('PublicReferralPage', () => import('@/pages/PublicReferralPage'));
+const TasksPage = page('TasksPage', () => import('@/pages/TasksPage'));
 const CustomerPortalPage = page('CustomerPortalPage', () => import('@/pages/CustomerPortalPage'));
 const PortalRequestPage = page('PortalRequestPage', () => import('@/pages/CustomerPortalPage'));
 const PublicBookingPage = page('PublicBookingPage', () => import('@/pages/PublicBookingPage'));
@@ -127,6 +130,8 @@ function AppRoutes() {
       <Route path="/quotes" element={<AdminRoute permission="invoices.manage"><QuotesPage /></AdminRoute>} />
       <Route path="/quotes/:id" element={<AdminRoute permission="invoices.manage"><QuoteEditorPage /></AdminRoute>} />
       <Route path="/revenue" element={<AdminRoute permission="invoices.manage"><RevenuePage /></AdminRoute>} />
+      <Route path="/referrals" element={<AdminRoute permission="leads.manage"><ReferralsPage /></AdminRoute>} />
+      <Route path="/tasks" element={<AdminRoute permission="leads.manage"><TasksPage /></AdminRoute>} />
       <Route path="/workflows" element={<AdminRoute permission="integrations.manage"><WorkflowsPage /></AdminRoute>} />
       <Route path="/workflows/:id" element={<AdminRoute permission="integrations.manage"><WorkflowEditorPage /></AdminRoute>} />
       <Route path="/whatsapp" element={<WhatsAppPage />} />
@@ -219,6 +224,7 @@ function App() {
             <Route path="/quote/:token" element={<PublicQuotePage />} />
             <Route path="/my/b/:key" element={<PortalRequestPage />} />
             <Route path="/my/:token" element={<CustomerPortalPage />} />
+            <Route path="/ref/:code" element={<PublicReferralPage />} />
             <Route path="/t/w/:key" element={<TestimonialWallPage />} />
             <Route path="/t/:key" element={<RecordTestimonialPage />} />
             <Route path="*" element={<SitePage site={host.site} />} />
@@ -257,6 +263,8 @@ function App() {
       {/* Public: a customer's own page (bookings, quotes, invoices), and "email me my link" */}
       <Route path="/my/b/:key" element={<PortalRequestPage />} />
       <Route path="/my/:token" element={<CustomerPortalPage />} />
+      {/* Public: a friend's page from a customer's referral link */}
+      <Route path="/ref/:code" element={<PublicReferralPage />} />
       {/* Public: record a video testimonial, and the wall of approved ones (?embed=1 for websites) */}
       <Route path="/t/w/:key" element={<TestimonialWallPage />} />
       <Route path="/t/:key" element={<RecordTestimonialPage />} />

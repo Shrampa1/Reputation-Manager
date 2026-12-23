@@ -4,7 +4,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Star, MapPin, CalendarDays, Inbox, Megaphone, LogOut, Plug, UserCog, Users, History, CreditCard, ShieldCheck, KeyRound, Briefcase,
   FileText, Workflow, Target, MessageSquareText, ClipboardCheck, MapPinned, Crosshair, ListChecks, FileBarChart, MessagesSquare, ClipboardList, Gauge,
-  BookUser, Mail, ChevronDown, Filter, Globe, CalendarCheck, KanbanSquare, Receipt, MessageCircle, Video, Building, GitBranch, FileSignature, TrendingUp, X,
+  BookUser, Mail, ChevronDown, Filter, Globe, CalendarCheck, KanbanSquare, Receipt, MessageCircle, Video, Building, GitBranch, FileSignature, TrendingUp, X, Gift, ListTodo,
 } from 'lucide-react';
 import { useBranding } from '@/hooks/useBranding';
 import type { Permission } from '@/lib/permissions';
@@ -15,6 +15,7 @@ import { useLocationContext } from '@/context/LocationContext';
 import { displayName, getInitials } from '@/lib/user';
 import { useChatBadge } from '@/lib/liveChat';
 import { NotificationBell } from '@/components/NotificationBell';
+import { InstallAppButton } from '@/components/AppInstall';
 
 type NavItem = {
   label: string;
@@ -67,6 +68,8 @@ const sections: { id: string; label: string; items: NavItem[] }[] = [
     items: [
       { label: 'Leads', path: '/leads', icon: Inbox },
       { label: 'Deals', path: '/deals', icon: KanbanSquare, permission: 'leads.manage' },
+      { label: 'Tasks', path: '/tasks', icon: ListTodo, permission: 'leads.manage' },
+      { label: 'Referrals', path: '/referrals', icon: Gift, permission: 'leads.manage' },
       { label: 'Bookings', path: '/bookings', icon: CalendarCheck },
       { label: 'Quotes', path: '/quotes', icon: FileSignature, permission: 'invoices.manage' },
       { label: 'Invoices', path: '/invoices', icon: Receipt, permission: 'invoices.manage' },
@@ -226,7 +229,8 @@ function MenuContent() {
         )}
       </nav>
 
-      <div className="p-3 border-t border-slate-200/80">
+      <div className="p-3 border-t border-slate-200/80 space-y-1">
+        <InstallAppButton className="nav-link nav-link-inactive !py-2 w-full" />
         <div className="flex items-center gap-1 p-1.5 rounded-xl bg-slate-50">
           <Link
             to="/settings"

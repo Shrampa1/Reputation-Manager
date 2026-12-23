@@ -6,6 +6,8 @@ import {
 import { saveCustomer, useCustomer, type TimelineKind } from '@/lib/customers';
 import { relativeTime } from '@/lib/activity';
 import { PortalLinkCard } from '@/components/customers/PortalPanels';
+import { ReferralCard } from '@/components/customers/ReferralCard';
+import { CustomerTasks } from '@/components/tasks/CustomerTasks';
 
 const ICON: Record<TimelineKind, typeof Star> = {
   lead: Inbox, booking: CalendarCheck, review_request: Star, chat: MessagesSquare, survey: Star, campaign: Send,
@@ -112,7 +114,9 @@ export function CustomerPage() {
             {msg && <span className="text-xs text-slate-500">{msg}</span>}
           </div>
         </form>
+        <CustomerTasks contactId={customer.id} name={customer.name} />
         <PortalLinkCard contactId={customer.id} email={customer.email} />
+        <ReferralCard contactId={customer.id} name={customer.name} />
         </div>
       </div>
     </div>

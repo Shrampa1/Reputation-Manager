@@ -67,9 +67,9 @@ export interface ReviewRequest {
 }
 
 // Leads — DB enum: lead_stage (new_lead, quote_sent, job_booked, completed, review_requested)
-// DB enum: lead_channel (web_chat, sms, messenger, web_form from migration 043)
+// DB enum: lead_channel (web_chat, sms, messenger; web_form 043, booking 050, whatsapp 054, referral 062)
 export type LeadStage = 'new_lead' | 'quote_sent' | 'job_booked' | 'completed' | 'review_requested';
-export type LeadChannel = 'web_chat' | 'sms' | 'messenger' | 'web_form';
+export type LeadChannel = 'web_chat' | 'sms' | 'messenger' | 'web_form' | 'booking' | 'whatsapp' | 'referral';
 
 export interface Lead {
   id: string;

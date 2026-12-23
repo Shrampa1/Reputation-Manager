@@ -15,6 +15,8 @@ import {
   List,
   Users,
   ClipboardList,
+  CalendarCheck,
+  Gift,
 } from 'lucide-react';
 import { useLeads, useLocation } from '@/hooks/useSupabaseData';
 import { useLocationContext } from '@/context/LocationContext';
@@ -30,6 +32,9 @@ const channelIconMap: Record<LeadChannel, typeof MessageCircle> = {
   sms: Smartphone,
   messenger: Facebook,
   web_form: ClipboardList,
+  booking: CalendarCheck,
+  whatsapp: MessageCircle,
+  referral: Gift,
 };
 
 const channelColorMap: Record<LeadChannel, string> = {
@@ -37,7 +42,13 @@ const channelColorMap: Record<LeadChannel, string> = {
   sms: 'bg-emerald-50 text-emerald-600',
   messenger: 'bg-blue-50 text-blue-600',
   web_form: 'bg-violet-50 text-violet-600',
+  booking: 'bg-teal-50 text-teal-600',
+  whatsapp: 'bg-green-50 text-green-600',
+  referral: 'bg-pink-50 text-pink-600',
 };
+// a lead from a source added later still shows (a crash here would take the whole page down)
+const iconFor = (c: string) => channelIconMap[c as LeadChannel] ?? MessageCircle;
+const colorFor = (c: string) => channelColorMap[c as LeadChannel] ?? 'bg-slate-100 text-slate-600';
 
 const stageColorMap: Record<LeadStage, { bg: string; text: string; dot: string }> = {
   new_lead: { bg: 'bg-blue-50', text: 'text-blue-600', dot: 'bg-blue-500' },
@@ -220,7 +231,7 @@ export function LeadsPage() {
 
                   <div className="space-y-2">
                     {stageLeads.map((lead) => {
-                      const Icon = channelIconMap[lead.channel];
+                      const Icon = iconFor(lead.channel);
                       const currentIdx = stageOrder.indexOf(lead.stage);
                       return (
                         <div key={lead.id} className="card card-hover p-3">
@@ -265,7 +276,7 @@ export function LeadsPage() {
 
                           <div className="flex items-center justify-between mt-2.5 pt-2.5 border-t border-slate-50">
                             <div className="flex items-center gap-1">
-                              <span className={`inline-flex items-center justify-center w-5 h-5 rounded ${channelColorMap[lead.channel]}`}>
+                              <span className={`inline-flex items-center justify-center w-5 h-5 rounded ${colorFor(lead.channel)}`}>
                                 <Icon className="w-3 h-3" />
                               </span>
                               <span className="text-xs font-medium text-slate-500">{lead.estimated_value || '—'}</span>
@@ -322,7 +333,7 @@ export function LeadsPage() {
             <ul className="divide-y divide-slate-100">
               {filtered.map((lead) => {
                 const colors = stageColorMap[lead.stage];
-                const Icon = channelIconMap[lead.channel];
+                const Icon = iconFor(lead.channel);
                 return (
                   <li key={lead.id}>
                     <button
@@ -334,7 +345,7 @@ export function LeadsPage() {
                         <div className="flex items-center justify-center w-10 h-10 rounded-full bg-gradient-to-br from-slate-200 to-slate-300 text-slate-600 text-sm font-semibold">
                           {getInitials(lead.customer_name)}
                         </div>
-                        <div className={`absolute -bottom-0.5 -right-0.5 flex items-center justify-center w-5 h-5 rounded-full ring-2 ring-white ${channelColorMap[lead.channel]}`}>
+                        <div className={`absolute -bottom-0.5 -right-0.5 flex items-center justify-center w-5 h-5 rounded-full ring-2 ring-white ${colorFor(lead.channel)}`}>
                           <Icon className="w-3 h-3" />
                         </div>
                       </div>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, CalendarCheck, CalendarX, CheckCheck, FileCheck2, FileX2, Inbox, MessagesSquare, Receipt, Star, Video } from 'lucide-react';
+import { Bell, CalendarCheck, CalendarX, CheckCheck, FileCheck2, FileX2, Gift, Inbox, ListTodo, MessagesSquare, Receipt, Star, Trophy, Video } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { useLocationContext } from '@/context/LocationContext';
@@ -9,7 +9,7 @@ import { relativeTime } from '@/lib/activity';
 type Note = { id: string; kind: string; title: string; body: string; link: string | null; created_at: string; read: boolean };
 const ICONS: Record<string, typeof Bell> = {
   review: Star, lead: Inbox, booking: CalendarCheck, booking_cancelled: CalendarX, invoice_paid: Receipt, testimonial: Video,
-  chat: MessagesSquare, quote_accepted: FileCheck2, quote_declined: FileX2,
+  chat: MessagesSquare, quote_accepted: FileCheck2, quote_declined: FileX2, referral: Gift, referral_won: Trophy, task: ListTodo,
 };
 
 /** The bell (migration 058): the business's latest events, live, with read/unread per person. */

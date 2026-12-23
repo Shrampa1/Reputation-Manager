@@ -27,6 +27,7 @@ import { StarRating } from '@/components/ui/StarRating';
 import { NewPostModal } from '@/components/social/NewPostModal';
 import { ContentPlanner } from '@/components/social/ContentPlanner';
 import { ReviewGraphicModal } from '@/components/social/ReviewGraphicModal';
+import { useReportSettings } from '@/lib/reportSettings';
 import { TikTokIcon } from '@/components/ui/TikTokIcon';
 
 const platformIconMap: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -99,6 +100,7 @@ export function SocialPage() {
   const shiftMonth = (delta: number) => setMonth((m) => new Date(m.getFullYear(), m.getMonth() + delta, 1));
   const [selectedReview, setSelectedReview] = useState<Review | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const { settings: branding } = useReportSettings();
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -174,7 +176,19 @@ export function SocialPage() {
 
   const openGraphicModal = (review: Review) => setSelectedReview(review);
 
-  const fiveStarReviews = reviews.filter((r) => r.rating === 5);
+  const fiveStarReviews = reviews.filter((r) => r.rating >= 4 && r.content.trim()).sort((a, b) => b.rating - a.rating || b.review_date.localeCompare(a.review_date));
+
+  // "Make a post" on the Reviews page links here with ?review=<id>
+  const reviewParam = searchParams.get('review');
+  useEffect(() => {
+    if (!reviewParam || reviewsLoading) return;
+    const found = reviews.find((r) => r.id === reviewParam);
+    const next = new URLSearchParams(searchParams);
+    next.delete('review');
+    setSearchParams(next, { replace: true });
+    if (found) setSelectedReview(found);
+    else showToast('That review isn’t in this business.');
+  }, [reviewParam, reviewsLoading]); // eslint-disable-line react-hooks/exhaustive-deps
   const isLoading = reviewsLoading || postsLoading;
 
   // Calendar events: scheduled posts by their scheduled time, "Publish now" posts by when they went out
@@ -222,11 +236,11 @@ export function SocialPage() {
               </div>
               <div>
                 <h2 className="text-base font-bold text-slate-900">Review-to-Graphic</h2>
-                <p className="text-xs text-slate-500">Turn a 5-star review into a social media image</p>
+                <p className="text-xs text-slate-500">Turn a great review into an image and caption for social media</p>
               </div>
             </div>
             {fiveStarReviews.length === 0 ? (
-              <p className="text-sm text-slate-400 py-4 text-center">No 5-star reviews yet.</p>
+              <p className="text-sm text-slate-400 py-4 text-center">No 4- or 5-star reviews with text yet.</p>
             ) : (
               <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-1">
                 {fiveStarReviews.map((review) => (
@@ -501,6 +515,7 @@ export function SocialPage() {
       <ReviewGraphicModal
         review={selectedReview}
         businessName={location?.name ?? ''}
+        logoUrl={branding?.logo_url}
         onClose={() => setSelectedReview(null)}
         onUseInPost={(image, caption) => {
           setSelectedReview(null);

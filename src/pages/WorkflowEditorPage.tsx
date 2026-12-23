@@ -113,7 +113,7 @@ function TriggerCard({ wf, set, stages }: { wf: Workflow; set: (p: Partial<Workf
       <div className="flex gap-2 flex-wrap mt-2 text-sm">
         {wf.trigger === 'lead.created' && (
           <select className="input-field !w-auto text-sm" value={cfg.channel ?? ''} onChange={(e) => setCfg({ channel: e.target.value })} aria-label="Lead source">
-            <option value="">From anywhere</option><option value="web_chat">Website chat</option><option value="web_form">Lead form</option><option value="booking">Booking</option><option value="messenger">Messenger</option><option value="sms">SMS</option>
+            <option value="">From anywhere</option><option value="web_chat">Website chat</option><option value="web_form">Lead form</option><option value="booking">Booking</option><option value="whatsapp">WhatsApp</option><option value="referral">Referral</option><option value="messenger">Messenger</option><option value="sms">SMS</option>
           </select>
         )}
         {wf.trigger === 'deal.stage_changed' && (

@@ -68,6 +68,8 @@ export async function renderReviewGraphic(input: {
   rating: number;
   businessName: string;
   template: GraphicTemplate;
+  /** The business's logo (https). Left out when it can't be loaded into the image. */
+  logoUrl?: string | null;
 }): Promise<Blob> {
   // Make sure the web font is ready, or the first render falls back to a system font
   try {
@@ -100,6 +102,19 @@ export async function renderReviewGraphic(input: {
   ctx.beginPath();
   ctx.arc(40, SIZE - 30, 200, 0, Math.PI * 2);
   ctx.fill();
+
+  // The logo, top left on a white tile (skipped if the image can't be read)
+  const logo = input.logoUrl ? await loadImage(input.logoUrl) : null;
+  if (logo) {
+    const box = 120, inner = 92, lx = 70, ly = 70;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.roundRect(lx, ly, box, box, 26);
+    ctx.fill();
+    const k = Math.min(inner / logo.width, inner / logo.height);
+    const w = logo.width * k, h = logo.height * k;
+    ctx.drawImage(logo, lx + (box - w) / 2, ly + (box - h) / 2, w, h);
+  }
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
@@ -145,6 +160,19 @@ export async function renderReviewGraphic(input: {
 
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Couldn’t create the image.'))), 'image/jpeg', 0.92);
+  });
+}
+
+/** Loads an image that can be drawn without blocking the export (needs CORS); null if it can't. */
+function loadImage(src: string): Promise<HTMLImageElement | null> {
+  if (!/^https:\/\//i.test(src)) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    const timer = setTimeout(() => resolve(null), 8000);
+    img.onload = () => { clearTimeout(timer); resolve(img.width && img.height ? img : null); };
+    img.onerror = () => { clearTimeout(timer); resolve(null); };
+    img.src = src;
   });
 }
 

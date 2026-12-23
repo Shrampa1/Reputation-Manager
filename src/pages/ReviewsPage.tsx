@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Star,
   Search,
@@ -14,6 +15,7 @@ import {
   AlertCircle,
   QrCode as QrCodeIcon,
   Users,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { useReviews } from '@/hooks/useSupabaseData';
 import { useLocationContext } from '@/context/LocationContext';
@@ -397,6 +399,15 @@ export function ReviewsPage() {
                         <Sparkles className="w-3.5 h-3.5" />
                         {review.is_replied ? 'View Reply' : 'AI Draft Reply'}
                       </button>
+                      {review.rating >= 4 && review.content.trim() && can('social.publish') && (
+                        <Link
+                          to={`/social?review=${review.id}`}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-violet-50 text-violet-700 text-xs font-medium hover:bg-violet-100 transition-colors"
+                        >
+                          <ImageIcon className="w-3.5 h-3.5" />
+                          Make a post
+                        </Link>
+                      )}
                       {review.external_url && (
                         <a
                           href={review.external_url}
