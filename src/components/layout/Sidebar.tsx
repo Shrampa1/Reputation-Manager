@@ -4,7 +4,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Star, MapPin, CalendarDays, Inbox, Megaphone, LogOut, Plug, UserCog, Users, History, CreditCard, ShieldCheck, KeyRound, Briefcase,
   FileText, Workflow, Target, MessageSquareText, ClipboardCheck, MapPinned, Crosshair, ListChecks, FileBarChart, MessagesSquare, ClipboardList, Gauge,
-  BookUser, Mail, ChevronDown, Filter, Globe, CalendarCheck, KanbanSquare, Receipt, MessageCircle, Video, Building, GitBranch, FileSignature, TrendingUp, X, Gift, ListTodo,
+  BookUser, Mail, ChevronDown, Filter, Globe, CalendarCheck, KanbanSquare, Receipt, MessageCircle, Video, Building, GitBranch, FileSignature, TrendingUp, X, Gift, ListTodo, Layers, DatabaseBackup,
 } from 'lucide-react';
 import { useBranding } from '@/hooks/useBranding';
 import type { Permission } from '@/lib/permissions';
@@ -78,6 +78,7 @@ const sections: { id: string; label: string; items: NavItem[] }[] = [
       { label: 'WhatsApp', path: '/whatsapp', icon: MessageCircle },
       { label: 'Lead forms', path: '/forms', icon: ClipboardList },
       { label: 'Contacts', path: '/contacts', icon: BookUser, permission: 'reviews.request' },
+      { label: 'Segments', path: '/segments', icon: Layers, permission: 'leads.manage' },
     ],
   },
   {
@@ -116,6 +117,7 @@ const sections: { id: string; label: string; items: NavItem[] }[] = [
       { label: 'Team', path: '/team', icon: Users },
       { label: 'Role access', path: '/access', icon: KeyRound, ownerOnly: true },
       { label: 'Activity', path: '/activity', icon: History, permission: 'activity.view' },
+      { label: 'Export data', path: '/data-export', icon: DatabaseBackup, permission: 'business.edit' },
       { label: 'Plan & billing', path: '/billing', icon: CreditCard, permission: 'billing.manage' },
       { label: 'Agency invoices', path: '/agency-invoices', icon: Receipt, client: true, agencyClient: true },
       { label: 'Profile & Settings', path: '/settings', icon: UserCog, client: true },

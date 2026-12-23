@@ -53,6 +53,8 @@ const RevenuePage = page('RevenuePage', () => import('@/pages/RevenuePage'));
 const ReferralsPage = page('ReferralsPage', () => import('@/pages/ReferralsPage'));
 const PublicReferralPage = page('PublicReferralPage', () => import('@/pages/PublicReferralPage'));
 const TasksPage = page('TasksPage', () => import('@/pages/TasksPage'));
+const SegmentsPage = page('SegmentsPage', () => import('@/pages/SegmentsPage'));
+const DataExportPage = page('DataExportPage', () => import('@/pages/DataExportPage'));
 const CustomerPortalPage = page('CustomerPortalPage', () => import('@/pages/CustomerPortalPage'));
 const PortalRequestPage = page('PortalRequestPage', () => import('@/pages/CustomerPortalPage'));
 const PublicBookingPage = page('PublicBookingPage', () => import('@/pages/PublicBookingPage'));
@@ -132,6 +134,8 @@ function AppRoutes() {
       <Route path="/revenue" element={<AdminRoute permission="invoices.manage"><RevenuePage /></AdminRoute>} />
       <Route path="/referrals" element={<AdminRoute permission="leads.manage"><ReferralsPage /></AdminRoute>} />
       <Route path="/tasks" element={<AdminRoute permission="leads.manage"><TasksPage /></AdminRoute>} />
+      <Route path="/segments" element={<AdminRoute permission="leads.manage"><SegmentsPage /></AdminRoute>} />
+      <Route path="/data-export" element={<AdminRoute permission="business.edit"><DataExportPage /></AdminRoute>} />
       <Route path="/workflows" element={<AdminRoute permission="integrations.manage"><WorkflowsPage /></AdminRoute>} />
       <Route path="/workflows/:id" element={<AdminRoute permission="integrations.manage"><WorkflowEditorPage /></AdminRoute>} />
       <Route path="/whatsapp" element={<WhatsAppPage />} />

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, Copy, Loader2, Mail, Plus, Trash2 } from 'lucide-react';
 import { useLocationContext } from '@/context/LocationContext';
-import { STATUS_LABEL, STATUS_TONE, TEMPLATES, campaignUsage, pct, useCampaigns, type Campaign } from '@/lib/campaigns';
+import { STATUS_LABEL, STATUS_TONE, TEMPLATES, campaignUsage, pct, useCampaigns, type Audience, type Campaign } from '@/lib/campaigns';
 import { Modal } from '@/components/ui/Modal';
 
 /** C4: email newsletters and offers to your contacts. */
@@ -10,7 +10,9 @@ export function CampaignsPage() {
   const { can, organization } = useLocationContext();
   const canSend = can('campaigns.send');
   const { campaigns, loading, error, create, remove } = useCampaigns();
-  const [creating, setCreating] = useState<Campaign | 'new' | null>(null);
+  // from Segments → "Email them": open the new-campaign window straight away
+  const [params] = useSearchParams();
+  const [creating, setCreating] = useState<Campaign | 'new' | null>(() => (params.get('segment') && canSend ? 'new' : null));
   const [used, setUsed] = useState<number | null>(null);
   useEffect(() => {
     if (organization) campaignUsage(organization.id).then(setUsed).catch(() => undefined);
@@ -85,8 +87,11 @@ export function CampaignsPage() {
   );
 }
 
-function CreateCampaignModal({ copyOf, onClose, onCreate }: { copyOf?: Campaign; onClose: () => void; onCreate: (template: string, name: string, copyOf?: Campaign) => Promise<{ id: string }> }) {
+function CreateCampaignModal({ copyOf, onClose, onCreate }: { copyOf?: Campaign; onClose: () => void; onCreate: (template: string, name: string, copyOf?: Campaign, audience?: Audience) => Promise<{ id: string }> }) {
   const navigate = useNavigate();
+  // from Segments → "Email them": the new campaign goes to that segment
+  const [params] = useSearchParams();
+  const segmentId = copyOf ? null : params.get('segment');
   const [template, setTemplate] = useState(TEMPLATES[0].id);
   const [name, setName] = useState(copyOf ? `${copyOf.name} (copy)`.slice(0, 80) : TEMPLATES[0].name);
   const [busy, setBusy] = useState(false);
@@ -96,7 +101,7 @@ function CreateCampaignModal({ copyOf, onClose, onCreate }: { copyOf?: Campaign;
     setBusy(true);
     setError(null);
     try {
-      const c = await onCreate(template, name, copyOf);
+      const c = await onCreate(template, name, copyOf, segmentId ? { type: 'segment', segment_id: segmentId } : undefined);
       navigate(`/campaigns/${c.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Couldn’t create the campaign');

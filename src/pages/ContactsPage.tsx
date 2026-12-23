@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { loadSegments, segmentMemberIds, type Segment } from '@/lib/segments';
 import { PortalSettingsPanel } from '@/components/customers/PortalPanels';
 import { AlertCircle, BookUser, Download, Loader2, Pencil, Plus, Search, Trash2, Upload } from 'lucide-react';
 import { useLocationContext } from '@/context/LocationContext';
@@ -26,8 +27,24 @@ function statusOf(c: ContactRow, sup: Map<string, Suppression['reason']>): Statu
 
 /** C4: the people campaigns and surveys go to. Synced from a connected app, added here or imported. */
 export function ContactsPage() {
-  const { can } = useLocationContext();
+  const { can, location } = useLocationContext();
   const canEdit = can('reviews.request');
+  const [params, setParams] = useSearchParams();
+  const segmentId = params.get('segment') ?? '';
+  const [segments, setSegments] = useState<Segment[]>([]);
+  const [members, setMembers] = useState<Set<string> | null>(null);
+  const locationId = location?.id;
+  useEffect(() => {
+    if (locationId && can('leads.manage')) loadSegments(locationId).then((s) => setSegments(s ?? []));
+  }, [locationId, can]);
+  useEffect(() => {
+    setMembers(null);
+    if (!segmentId) return;
+    let live = true;
+    segmentMemberIds(segmentId).then((ids) => live && setMembers(ids)).catch(() => live && setMembers(new Set()));
+    return () => { live = false; };
+  }, [segmentId]);
+  const setSegment = (id: string) => { const n = new URLSearchParams(params); if (id) n.set('segment', id); else n.delete('segment'); setParams(n, { replace: true }); };
   const { contacts, suppressions, loading, error, save, remove, importRows } = useContacts();
   const [q, setQ] = useState('');
   const [tag, setTag] = useState('');
@@ -41,8 +58,9 @@ export function ContactsPage() {
     return contacts.filter((c) =>
       (!needle || c.name.toLowerCase().includes(needle) || c.email?.includes(needle) || c.phone?.includes(needle))
       && (!tag || c.tags.includes(tag))
-      && (!status || statusOf(c, sup) === status));
-  }, [contacts, q, tag, status, sup]);
+      && (!status || statusOf(c, sup) === status)
+      && (!segmentId || !members || members.has(c.id)));
+  }, [contacts, q, tag, status, sup, segmentId, members]);
   const subscribed = contacts.filter((c) => statusOf(c, sup) === 'subscribed').length;
 
   const exportCsv = () => {
@@ -89,6 +107,13 @@ export function ContactsPage() {
               <option value="">All tags</option>
               {tags.map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
+            {segments.length > 0 && (
+              <select className="input-field !w-auto text-sm" value={segmentId} onChange={(e) => setSegment(e.target.value)} aria-label="Segment">
+                <option value="">All customers</option>
+                {segments.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </select>
+            )}
+            {segmentId && !members && <Loader2 className="w-4 h-4 text-slate-400 animate-spin" aria-label="Loading segment" />}
             <select className="input-field !w-auto text-sm" value={status} onChange={(e) => setStatus(e.target.value as Status | '')} aria-label="Status">
               <option value="">Any status</option>
               {(Object.keys(STATUS) as Status[]).map((s) => <option key={s} value={s}>{STATUS[s].label}</option>)}

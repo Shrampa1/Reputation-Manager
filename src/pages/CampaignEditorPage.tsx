@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useLocationContext } from '@/context/LocationContext';
 import { useEmailableContacts } from '@/lib/contacts';
+import { loadSegments, type Segment } from '@/lib/segments';
 import { renderCampaign, type EmailBlock } from '@/lib/emailRender';
 import {
   STATUS_LABEL, STATUS_TONE, audienceCount, cancelCampaign, fetchCampaign, fetchRecipients, newBlock, pct, queueCampaign, saveCampaign,
@@ -78,6 +79,10 @@ function Editor({ initial, onChange }: { initial: Campaign; onChange: (c: Campai
   const [count, setCount] = useState<number | null>(null);
   const [when, setWhen] = useState('');
   const { contacts } = useEmailableContacts(true);
+  const [segments, setSegments] = useState<Segment[]>([]);
+  useEffect(() => {
+    if (location && can('leads.manage')) loadSegments(location.id).then((s) => setSegments(s ?? []));
+  }, [location, can]);
   const tags = useMemo(() => [...new Set(contacts.flatMap((x) => x.tags))].sort(), [contacts]);
   const dirty = JSON.stringify(c) !== JSON.stringify(saved);
 
@@ -222,7 +227,7 @@ function Editor({ initial, onChange }: { initial: Campaign; onChange: (c: Campai
           <section className="card p-5 space-y-3">
             <h2 className="text-sm font-semibold text-slate-900">Who gets it</h2>
             <label className="flex items-center gap-2 text-sm text-slate-700">
-              <input type="radio" name="aud" checked={c.audience.type !== 'tags'} onChange={() => setC({ ...c, audience: { type: 'all' } })} /> Everyone subscribed
+              <input type="radio" name="aud" checked={c.audience.type === 'all' || !c.audience.type} onChange={() => setC({ ...c, audience: { type: 'all' } })} /> Everyone subscribed
             </label>
             <label className="flex items-center gap-2 text-sm text-slate-700">
               <input type="radio" name="aud" checked={c.audience.type === 'tags'} onChange={() => setC({ ...c, audience: { type: 'tags', tags: c.audience.tags ?? [] } })} /> Contacts with any of these tags
@@ -238,6 +243,17 @@ function Editor({ initial, onChange }: { initial: Campaign; onChange: (c: Campai
                   );
                 })}
               </div>
+            )}
+            {(segments.length > 0 || c.audience.type === 'segment') && (
+              <label className="flex items-center gap-2 text-sm text-slate-700 flex-wrap">
+                <input type="radio" name="aud" checked={c.audience.type === 'segment'} onChange={() => setC({ ...c, audience: { type: 'segment', segment_id: c.audience.segment_id ?? segments[0]?.id } })} /> A saved segment
+                {c.audience.type === 'segment' && (
+                  <select className="input-field !w-auto !py-1 text-sm" value={c.audience.segment_id ?? ''} onChange={(e) => setC({ ...c, audience: { type: 'segment', segment_id: e.target.value } })} aria-label="Segment">
+                    {!segments.some((s) => s.id === c.audience.segment_id) && <option value={c.audience.segment_id ?? ''}>(segment deleted)</option>}
+                    {segments.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </select>
+                )}
+              </label>
             )}
             <p className="text-sm text-slate-600"><strong>{count ?? '…'}</strong> contact{count === 1 ? '' : 's'} will get it (people who unsubscribed or bounced are left out).</p>
           </section>

@@ -7,8 +7,10 @@ import type { EmailBlock, EmailContent } from '@/lib/emailRender';
 /** Email campaigns (Phase C4, migration 045 + the email-campaigns function). */
 export type CampaignStatus = 'draft' | 'scheduled' | 'sending' | 'sent' | 'cancelled';
 export interface Audience {
-  type: 'all' | 'tags';
+  type: 'all' | 'tags' | 'segment';
   tags?: string[];
+  /** a saved segment (migration 064) */
+  segment_id?: string;
 }
 export interface Campaign {
   id: string;
@@ -126,12 +128,12 @@ export function useCampaigns() {
     load();
   }, [load]);
 
-  const create = useCallback(async (templateId: string, name: string, copyOf?: Campaign) => {
+  const create = useCallback(async (templateId: string, name: string, copyOf?: Campaign, audience?: Audience) => {
     if (!location) throw new Error('No business selected');
     const t = TEMPLATES.find((x) => x.id === templateId) ?? TEMPLATES[0];
     const row = copyOf
       ? { name, subject: copyOf.subject, preheader: copyOf.preheader, from_name: copyOf.from_name, reply_to: copyOf.reply_to, content: copyOf.content, audience: copyOf.audience }
-      : { name, subject: t.subject, content: { blocks: t.blocks.map((b) => ({ ...b, id: newId() })) } };
+      : { name, subject: t.subject, content: { blocks: t.blocks.map((b) => ({ ...b, id: newId() })) }, ...(audience ? { audience } : {}) };
     const { data, error } = await supabase.from('email_campaigns').insert({ location_id: location.id, ...row }).select(COLUMNS).single();
     if (error) throw new Error(error.message);
     return data as Campaign;
