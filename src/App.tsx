@@ -55,6 +55,7 @@ const PublicReferralPage = page('PublicReferralPage', () => import('@/pages/Publ
 const TasksPage = page('TasksPage', () => import('@/pages/TasksPage'));
 const SegmentsPage = page('SegmentsPage', () => import('@/pages/SegmentsPage'));
 const DataExportPage = page('DataExportPage', () => import('@/pages/DataExportPage'));
+const WebsiteWidgetsPage = page('WebsiteWidgetsPage', () => import('@/pages/WebsiteWidgetsPage'));
 const CustomerPortalPage = page('CustomerPortalPage', () => import('@/pages/CustomerPortalPage'));
 const PortalRequestPage = page('PortalRequestPage', () => import('@/pages/CustomerPortalPage'));
 const PublicBookingPage = page('PublicBookingPage', () => import('@/pages/PublicBookingPage'));
@@ -136,6 +137,7 @@ function AppRoutes() {
       <Route path="/tasks" element={<AdminRoute permission="leads.manage"><TasksPage /></AdminRoute>} />
       <Route path="/segments" element={<AdminRoute permission="leads.manage"><SegmentsPage /></AdminRoute>} />
       <Route path="/data-export" element={<AdminRoute permission="business.edit"><DataExportPage /></AdminRoute>} />
+      <Route path="/widgets" element={<AdminRoute permission="business.edit"><WebsiteWidgetsPage /></AdminRoute>} />
       <Route path="/workflows" element={<AdminRoute permission="integrations.manage"><WorkflowsPage /></AdminRoute>} />
       <Route path="/workflows/:id" element={<AdminRoute permission="integrations.manage"><WorkflowEditorPage /></AdminRoute>} />
       <Route path="/whatsapp" element={<WhatsAppPage />} />

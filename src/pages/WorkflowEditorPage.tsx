@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
-  ArrowLeft, ChevronDown, ChevronUp, Clock, Copy, GitBranch, Loader2, Mail, MessageCircle, Plus, Save, Send, Star, Tag, Trash2, Zap,
+  ArrowLeft, Sparkles, X, ChevronDown, ChevronUp, Clock, Copy, GitBranch, Loader2, Mail, MessageCircle, Plus, Save, Send, Star, Tag, Trash2, Zap,
 } from 'lucide-react';
 import { useLocationContext } from '@/context/LocationContext';
 import { supabase } from '@/lib/supabase';
@@ -25,6 +25,9 @@ export function WorkflowEditorPage() {
   const [tab, setTab] = useState<'build' | 'runs'>('build');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  // a draft just made by the AI builder: what it did and what to check
+  const routerState = useLocation().state as { ai?: { summary: string; notes: string[]; prompt: string } } | null;
+  const [ai, setAi] = useState(routerState?.ai ?? null);
 
   useEffect(() => {
     loadWorkflow(id).then((w) => { setWf(w); setSaved(JSON.stringify(w)); });
@@ -81,6 +84,23 @@ export function WorkflowEditorPage() {
 
       {tab === 'build' ? (
         <>
+          {ai && (
+            <section className="card p-4 border-violet-200 bg-violet-50/50 space-y-2" aria-label="AI draft">
+              <div className="flex items-start gap-2">
+                <Sparkles className="w-4 h-4 text-violet-600 mt-0.5 shrink-0" />
+                <div className="flex-1 text-sm text-slate-700 space-y-1">
+                  <p className="font-semibold text-slate-900">Drafted by AI. It’s off until you switch it on.</p>
+                  {ai.summary && <p>{ai.summary}</p>}
+                  <p className="text-xs text-slate-500">You asked: “{ai.prompt}”</p>
+                </div>
+                <button type="button" onClick={() => setAi(null)} className="p-1 text-slate-400 hover:text-slate-700" aria-label="Hide this note"><X className="w-4 h-4" /></button>
+              </div>
+              <ul className="text-sm text-slate-700 list-disc pl-10 space-y-0.5">
+                {ai.notes.map((n) => <li key={n}>{n}</li>)}
+                <li>Read each email before switching it on, and use “Email me a test” to see them in your inbox.</li>
+              </ul>
+            </section>
+          )}
           <TriggerCard wf={wf} set={set} stages={stages} />
           <StepList steps={wf.steps} onChange={(steps) => set({ steps })} stages={stages} />
           <div className="flex items-center gap-3 flex-wrap text-sm pt-2 border-t border-slate-100">

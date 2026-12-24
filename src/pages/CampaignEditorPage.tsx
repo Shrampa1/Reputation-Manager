@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertCircle, AlignCenter, AlignLeft, ArrowDown, ArrowLeft, ArrowUp, CalendarClock, CheckCircle2, Copy, Heading, Image, Link2, Loader2, Minus, Save, Send,
-  TestTube2, Trash2, Type, XCircle,
+  TestTube2, Trash2, Type, XCircle, Sparkles, Undo2,
 } from 'lucide-react';
 import { useLocationContext } from '@/context/LocationContext';
 import { useEmailableContacts } from '@/lib/contacts';
@@ -11,7 +11,9 @@ import { renderCampaign, type EmailBlock } from '@/lib/emailRender';
 import {
   STATUS_LABEL, STATUS_TONE, audienceCount, cancelCampaign, fetchCampaign, fetchRecipients, newBlock, pct, queueCampaign, saveCampaign,
   sendTestCampaign, useCampaigns, type Campaign, type CampaignRecipient,
+  AI_EMAIL_EXAMPLES, aiBlocks, writeWithAi, type AiEmail, type AiLength, type AiTone,
 } from '@/lib/campaigns';
+import { supabase } from '@/lib/supabase';
 
 const BLOCKS: { type: EmailBlock['type']; label: string; icon: typeof Type }[] = [
   { type: 'heading', label: 'Heading', icon: Heading },
@@ -165,6 +167,15 @@ function Editor({ initial, onChange }: { initial: Campaign; onChange: (c: Campai
       )}
       <div className="grid grid-cols-1 xl:grid-cols-[1fr_minmax(0,600px)] gap-4 items-start">
         <fieldset disabled={!canSend} className="space-y-4 min-w-0">
+          {canSend && c.status === 'draft' && location && (
+            <AiWriter
+              locationId={location.id}
+              links={{ review: location.review_link, website: (location as { website?: string | null }).website, publicKey: (location as { public_key?: string }).public_key }}
+              onApply={(email, newBlocks) => { const before = c; setC({ ...c, subject: email.subject, preheader: email.preheader, content: { ...c.content, blocks: newBlocks } }); return before; }}
+              onSubject={(subject) => setC((x) => ({ ...x, subject }))}
+              onUndo={(before) => setC(before)}
+            />
+          )}
           <section className="card p-5 space-y-3">
             <h2 className="text-sm font-semibold text-slate-900">Email</h2>
             <Field label="Subject" value={c.subject} max={150} placeholder="Spring offer for {first_name}" onChange={(v) => setC({ ...c, subject: v })} />
@@ -275,6 +286,98 @@ function Editor({ initial, onChange }: { initial: Campaign; onChange: (c: Campai
         <div className="xl:sticky xl:top-4"><Preview campaign={c} /></div>
       </div>
     </div>
+  );
+}
+
+/** "Write it with AI": describe the email; the AI fills the subject, preview text and content. Undo puts it back. */
+function AiWriter({ locationId, links, onApply, onSubject, onUndo }: {
+  locationId: string; links: { review?: string | null; website?: string | null; publicKey?: string };
+  onApply: (email: AiEmail, blocks: EmailBlock[]) => Campaign; onSubject: (s: string) => void; onUndo: (before: Campaign) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [prompt, setPrompt] = useState('');
+  const [tone, setTone] = useState<AiTone>('friendly');
+  const [length, setLength] = useState<AiLength>('short');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<{ email: AiEmail; before: Campaign } | null>(null);
+  const [subjectPicked, setSubjectPicked] = useState<string | null>(null);
+  const [bookingOn, setBookingOn] = useState(false);
+  useEffect(() => {
+    supabase.from('booking_settings').select('enabled').eq('location_id', locationId).maybeSingle().then(({ data }) => setBookingOn(Boolean(data?.enabled)));
+  }, [locationId]);
+
+  const write = async () => {
+    setBusy(true); setError(null);
+    try {
+      const email = await writeWithAi(locationId, prompt.trim(), tone, length);
+      const blocks = aiBlocks(email.blocks, {
+        booking: bookingOn && links.publicKey ? `${window.location.origin}/book/${links.publicKey}` : null,
+        review: links.review && /^https:\/\//.test(links.review) ? links.review : null,
+        website: links.website && /^https?:\/\//.test(links.website) ? links.website : null,
+      });
+      const before = onApply(email, blocks);
+      // "Write it again" keeps undo pointing at what was there before the AI's first go
+      setResult((r) => ({ email, before: r?.before ?? before }));
+      setSubjectPicked(email.subject);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'The AI writer didn’t answer. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="card w-full p-4 text-left border-violet-200 bg-violet-50/40 hover:bg-violet-50 flex items-center gap-2 flex-wrap">
+        <Sparkles className="w-4 h-4 text-violet-600" /><span className="text-sm font-semibold text-slate-900">Write it with AI</span>
+        <span className="text-xs text-slate-500">Describe the email; you check it before sending.</span>
+      </button>
+    );
+  }
+  return (
+    <section className="card p-4 space-y-3 border-violet-200 bg-violet-50/40" aria-label="Write it with AI">
+      <p className="text-sm font-semibold text-slate-900 flex items-center gap-1.5"><Sparkles className="w-4 h-4 text-violet-600" /> Write it with AI</p>
+      <textarea className="input-field text-sm" rows={3} maxLength={1500} value={prompt} onChange={(e) => setPrompt(e.target.value)} aria-label="Describe the email"
+        placeholder="What’s it about, and what should people do? Include any offer, price or date exactly as you want it." />
+      <div className="flex gap-2 flex-wrap">
+        {AI_EMAIL_EXAMPLES.map((ex) => (
+          <button key={ex} type="button" onClick={() => setPrompt(ex)} title={ex} className="text-xs px-2.5 py-1 rounded-full border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 max-w-full truncate">{ex.length > 44 ? `${ex.slice(0, 42)}…` : ex}</button>
+        ))}
+      </div>
+      <div className="flex gap-2 flex-wrap items-center">
+        <select className="input-field !w-auto text-sm" value={tone} onChange={(e) => setTone(e.target.value as AiTone)} aria-label="Tone">
+          <option value="friendly">Friendly</option><option value="professional">Professional</option><option value="excited">Excited</option>
+        </select>
+        <select className="input-field !w-auto text-sm" value={length} onChange={(e) => setLength(e.target.value as AiLength)} aria-label="Length">
+          <option value="short">Short</option><option value="medium">Medium</option>
+        </select>
+        <button type="button" className="btn-primary text-sm ml-auto" disabled={busy || prompt.trim().length < 10} onClick={write}>
+          {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />} {busy ? 'Writing…' : result ? 'Write it again' : 'Write it'}
+        </button>
+      </div>
+      {error && <p className="text-sm text-rose-700" role="alert">{error}</p>}
+      {result && (
+        <div className="space-y-2 border-t border-violet-100 pt-3" role="status">
+          <div className="flex items-center gap-2 flex-wrap">
+            <p className="text-sm text-slate-700 flex-1">Done. The subject, preview text and content below are the AI’s. Read it through, then send yourself a test.</p>
+            <button type="button" className="btn-secondary !py-1 text-xs" onClick={() => { onUndo(result.before); setResult(null); }}><Undo2 className="w-3.5 h-3.5" /> Undo</button>
+          </div>
+          {result.email.subjects.length > 1 && (
+            <div>
+              <p className="text-xs text-slate-500 mb-1">Pick a subject line:</p>
+              <div className="flex gap-2 flex-wrap">
+                {result.email.subjects.map((s) => (
+                  <button key={s} type="button" aria-pressed={subjectPicked === s} onClick={() => { setSubjectPicked(s); onSubject(s); }}
+                    className={`text-xs px-2.5 py-1 rounded-full border bg-white ${subjectPicked === s ? 'border-violet-400 text-violet-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}>{s}</button>
+                ))}
+              </div>
+            </div>
+          )}
+          {result.email.notes.length > 0 && <ul className="text-sm text-amber-800 list-disc pl-5">{result.email.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
+        </div>
+      )}
+    </section>
   );
 }
 

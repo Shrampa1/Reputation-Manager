@@ -4,7 +4,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Star, MapPin, CalendarDays, Inbox, Megaphone, LogOut, Plug, UserCog, Users, History, CreditCard, ShieldCheck, KeyRound, Briefcase,
   FileText, Workflow, Target, MessageSquareText, ClipboardCheck, MapPinned, Crosshair, ListChecks, FileBarChart, MessagesSquare, ClipboardList, Gauge,
-  BookUser, Mail, ChevronDown, Filter, Globe, CalendarCheck, KanbanSquare, Receipt, MessageCircle, Video, Building, GitBranch, FileSignature, TrendingUp, X, Gift, ListTodo, Layers, DatabaseBackup,
+  BookUser, Mail, ChevronDown, Filter, Globe, CalendarCheck, KanbanSquare, Receipt, MessageCircle, Video, Building, GitBranch, FileSignature, TrendingUp, X, Gift, ListTodo, Layers, DatabaseBackup, PanelsTopLeft,
 } from 'lucide-react';
 import { useBranding } from '@/hooks/useBranding';
 import type { Permission } from '@/lib/permissions';
@@ -48,6 +48,7 @@ const sections: { id: string; label: string; items: NavItem[] }[] = [
       { label: 'Reviews', path: '/reviews', icon: Star, client: true },
       { label: 'Review sites', path: '/review-sites', icon: Building },
       { label: 'Video testimonials', path: '/testimonials', icon: Video },
+      { label: 'Website widgets', path: '/widgets', icon: PanelsTopLeft, permission: 'business.edit' },
       { label: 'Surveys', path: '/surveys', icon: Gauge },
       { label: 'Reply templates', path: '/templates', icon: MessageSquareText, permission: 'reviews.reply' },
     ],

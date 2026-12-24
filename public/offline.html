@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#0ea5e9" />
+<title>You're offline · Reputation Engine</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f8fafc; --card: #fff; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0f172a; --card: #1e293b; --ink: #f1f5f9; --muted: #94a3b8; --line: #334155; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; background: var(--bg); color: var(--ink);
+    font-family: Inter, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 32px 24px; max-width: 360px; width: 100%; text-align: center; }
+  svg { display: block; margin: 0 auto; }
+  h1 { font-size: 18px; margin: 16px 0 6px; }
+  p { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0 0 20px; }
+  button { font: inherit; font-weight: 600; font-size: 14px; color: #fff; background: #0284c7; border: 0; border-radius: 10px; padding: 11px 20px; cursor: pointer; }
+  button:focus-visible { outline: 2px solid #0ea5e9; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><defs><linearGradient id="re-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0EA5E9"/><stop offset="1" stop-color="#4F46E5"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#re-g)"/><polygon points="30.00,17.00 34.35,28.01 46.17,28.75 37.04,36.29 39.99,47.75 30.00,41.40 20.01,47.75 22.96,36.29 13.83,28.75 25.65,28.01" fill="#fff" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/><path d="M48,8.5 Q49.43,13.57 54.5,15 Q49.43,16.43 48,21.5 Q46.57,16.43 41.5,15 Q46.57,13.57 48,8.5Z" fill="#fff" opacity="0.9"/></svg>
+  <h1>You're offline</h1>
+  <p>Reputation Engine needs an internet connection. It will open again as soon as you're back online.</p>
+  <button type="button" onclick="location.reload()">Try again</button>
+</main>
+<script>window.addEventListener('online', function () { location.reload(); });</script>
+</body>
+</html>

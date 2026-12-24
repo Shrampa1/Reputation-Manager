@@ -199,3 +199,25 @@ export const workflowsApi = () => `${import.meta.env.VITE_SUPABASE_URL}/function
 
 /** Every step in the tree, for checks. */
 export const allSteps = (steps: WfStep[]): WfStep[] => steps.flatMap((s) => [s, ...allSteps(s.yes ?? []), ...allSteps(s.no ?? [])]);
+
+// ---------------- AI workflow builder (workflow-ai function) ----------------
+export interface AiDraft { name: string; trigger: TriggerKey; trigger_config: Workflow['trigger_config']; steps: WfStep[] }
+export interface AiResult { draft: AiDraft; summary: string; notes: string[] }
+
+export const AI_EXAMPLES = [
+  'When someone books, send a thank-you email right away. The day after the appointment, ask for a review.',
+  'When a 1 or 2 star review comes in, create an urgent task to call them back today.',
+  'Welcome new leads from my website form: an email now, a reminder in 2 days if they haven’t booked, tag them “cold” after a week.',
+  'Two weeks after an invoice is paid, check in by email and offer to book a follow-up.',
+];
+
+/** Asks the AI for a draft (checked and cleaned on the server). */
+export const draftWithAi = (locationId: string, prompt: string) => callFunction<AiResult>('workflow-ai', { locationId, prompt });
+
+/** Saves an AI draft switched off, ready to check in the editor. */
+export async function createFromDraft(locationId: string, d: AiDraft) {
+  const { data, error } = await supabase.from('workflows').insert({
+    location_id: locationId, name: d.name.slice(0, 80) || 'New workflow', trigger: d.trigger, trigger_config: d.trigger_config ?? {}, steps: d.steps, enabled: false,
+  }).select('id').single();
+  return { id: (data?.id as string | undefined) ?? null, error: error?.message ?? null };
+}

@@ -199,3 +199,30 @@ export async function campaignUsage(organizationId: string) {
 }
 
 export const campaignApi = () => `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/email-campaigns`;
+
+// ---------------- AI campaign writer (campaign-ai function) ----------------
+export type AiTone = 'friendly' | 'professional' | 'excited';
+export type AiLength = 'short' | 'medium';
+export interface AiEmailBlock { type: 'heading' | 'text' | 'button' | 'divider'; text?: string; label?: string; link?: 'booking' | 'review' | 'website' | 'none'; align?: 'left' | 'center' }
+export interface AiEmail { subject: string; subjects: string[]; preheader: string; blocks: AiEmailBlock[]; notes: string[] }
+
+export const AI_EMAIL_EXAMPLES = [
+  'Spring offer: 15% off boiler services booked before 30 April.',
+  'Thank customers for a great year and ask happy ones for a review.',
+  'We’ve hired a new team member and can now take weekend jobs.',
+  'Win back customers we haven’t seen in a while. Invite them to book.',
+];
+
+/** Asks the AI for an email (checked and cleaned on the server). */
+export const writeWithAi = (locationId: string, prompt: string, tone: AiTone, length: AiLength) =>
+  callFunction<AiEmail>('campaign-ai', { locationId, prompt, tone, length });
+
+/** The AI's blocks as editor blocks: buttons get the business's own links (never one the AI wrote). */
+export function aiBlocks(blocks: AiEmailBlock[], links: { booking?: string | null; review?: string | null; website?: string | null }): EmailBlock[] {
+  return blocks.map((b) => {
+    const base = { ...newBlock(b.type), ...(b.align ? { align: b.align } : {}) };
+    if (b.type === 'button') return { ...base, label: b.label ?? 'Find out more', url: (b.link && b.link !== 'none' && links[b.link]) || 'https://' };
+    if (b.type === 'divider') return base;
+    return { ...base, text: b.text ?? '' };
+  });
+}
